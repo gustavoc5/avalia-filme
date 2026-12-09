@@ -21,8 +21,8 @@ export async function GET(request: Request) {
     {
       profile,
       demoPins: usingLocalDemoPins(),
-      pinsConfigured: pins.configured,
-      pinProfiles: pins.profiles,
+      // Não lista quais nomes têm PIN (evita ajudar brute-force).
+      pinsConfigured: pins.configured && pins.parsedCount > 0,
     },
     { headers: { "cache-control": "private, no-store" } },
   );

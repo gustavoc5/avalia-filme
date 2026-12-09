@@ -9,19 +9,56 @@ export function pinsConfigured(): boolean {
   return (process.env.MOVIE_BOX_PROFILE_PINS?.trim() ?? "") !== "";
 }
 
+function normalizeProfileKey(raw: string): ProfileId | null {
+  const key = raw
+    .normalize("NFKC")
+    .trim()
+    .toLowerCase()
+    .replace(/['"`]/g, "")
+    .replace(/[\u2013\u2014_/\s]+/g, "-")
+    .replace(/-+/g, "-");
+  if (key === "amanda") return "amanda";
+  if (
+    key === "ana-clara" ||
+    key === "anaclara" ||
+    key === "ana"
+  ) {
+    return "ana-clara";
+  }
+  if (key === "gustavo") return "gustavo";
+  return null;
+}
+
 function parsePinMap(raw: string): Map<ProfileId, string> {
   const map = new Map<ProfileId, string>();
-  for (const chunk of raw.split(/[;\n,]+/)) {
+  const cleaned = raw.replace(/^\uFEFF/, "").trim();
+
+  // JSON object fallback: {"amanda":"...","ana-clara":"..."}
+  if (cleaned.startsWith("{")) {
+    try {
+      const obj = JSON.parse(cleaned) as Record<string, unknown>;
+      for (const [k, v] of Object.entries(obj)) {
+        const id = normalizeProfileKey(k);
+        const pin = String(v ?? "").trim();
+        if (id && pin) map.set(id, pin);
+      }
+      if (map.size > 0) return map;
+    } catch {
+      // fall through to key=value parsing
+    }
+  }
+
+  for (const chunk of cleaned.split(/[;\n,|]+/)) {
     const part = chunk.trim();
     if (!part) continue;
-    const eq = part.indexOf("=");
-    if (eq <= 0) continue;
-    const id = part.slice(0, eq).trim();
-    const pin = part.slice(eq + 1).trim();
-    if (
-      (id === "amanda" || id === "ana-clara" || id === "gustavo") &&
-      pin.length > 0
-    ) {
+    const sep = Math.max(part.indexOf("="), part.indexOf(":"));
+    if (sep <= 0) continue;
+    const id = normalizeProfileKey(part.slice(0, sep));
+    const pin = part
+      .slice(sep + 1)
+      .trim()
+      .replace(/^['"]|['"]$/g, "");
+    if (id && pin.length > 0) {
       map.set(id, pin);
     }
   }
@@ -36,24 +73,13 @@ function localDevPins(): Map<ProfileId, string> {
 
 export function pinMapStatus(): {
   configured: boolean;
-  profiles: Record<ProfileId, boolean>;
+  parsedCount: number;
 } {
   const fromEnv = process.env.MOVIE_BOX_PROFILE_PINS?.trim() ?? "";
   if (fromEnv === "") {
-    return {
-      configured: false,
-      profiles: { amanda: false, "ana-clara": false, gustavo: false },
-    };
+    return { configured: false, parsedCount: 0 };
   }
-  const map = parsePinMap(fromEnv);
-  return {
-    configured: true,
-    profiles: {
-      amanda: map.has("amanda"),
-      "ana-clara": map.has("ana-clara"),
-      gustavo: map.has("gustavo"),
-    },
-  };
+  return { configured: true, parsedCount: parsePinMap(fromEnv).size };
 }
 
 export function getExpectedPin(profileId: ProfileId): string | null {
