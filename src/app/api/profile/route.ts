@@ -21,8 +21,15 @@ export async function GET(request: Request) {
     {
       profile,
       demoPins: usingLocalDemoPins(),
-      // Não lista quais nomes têm PIN (evita ajudar brute-force).
       pinsConfigured: pins.configured && pins.parsedCount > 0,
+      // Diagnóstico sem revelar o valor do secret.
+      pinsDiag: {
+        present: pins.configured,
+        parsed: pins.parsedCount,
+        len: pins.envLen,
+        hasAmanda: pins.hasAmandaToken,
+        hasEquals: pins.hasEquals,
+      },
     },
     { headers: { "cache-control": "private, no-store" } },
   );
@@ -78,10 +85,18 @@ export async function POST(request: Request) {
     );
   }
   if (pinResult === "pins_malformed") {
+    const pins = pinMapStatus();
     return Response.json(
       {
         error:
-          "Formato do MOVIE_BOX_PROFILE_PINS inválido. Use exatamente: amanda=...;ana-clara=...;gustavo=... (ids em minúsculas, mín. 8 chars cada)",
+          "Secret MOVIE_BOX_PROFILE_PINS chegou, mas não deu para ler os PINs. Salve o secret e aperte Apply no app movie-box (não só em Cloud Agents).",
+        pinsDiag: {
+          present: pins.configured,
+          parsed: pins.parsedCount,
+          len: pins.envLen,
+          hasAmanda: pins.hasAmandaToken,
+          hasEquals: pins.hasEquals,
+        },
       },
       { status: 503 },
     );

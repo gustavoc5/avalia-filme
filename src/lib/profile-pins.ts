@@ -18,20 +18,27 @@ function normalizeProfileKey(raw: string): ProfileId | null {
     .replace(/[\u2013\u2014_/\s]+/g, "-")
     .replace(/-+/g, "-");
   if (key === "amanda") return "amanda";
-  if (
-    key === "ana-clara" ||
-    key === "anaclara" ||
-    key === "ana"
-  ) {
+  if (key === "ana-clara" || key === "anaclara" || key === "ana") {
     return "ana-clara";
   }
   if (key === "gustavo") return "gustavo";
   return null;
 }
 
+/** Strip BOM / weird spaces and normalize separators before parse. */
+function sanitizePinEnv(raw: string): string {
+  return raw
+    .replace(/^\uFEFF/, "")
+    .normalize("NFKC")
+    .replace(/[\u00A0\u2000-\u200B\u202F\u205F\u3000]/g, " ")
+    .replace(/[\uFF1A\uFF1D]/g, "=") // fullwidth : =
+    .replace(/[\uFF1B\u3001]/g, ";")
+    .trim();
+}
+
 function parsePinMap(raw: string): Map<ProfileId, string> {
   const map = new Map<ProfileId, string>();
-  const cleaned = raw.replace(/^\uFEFF/, "").trim();
+  const cleaned = sanitizePinEnv(raw);
 
   // JSON object fallback: {"amanda":"...","ana-clara":"..."}
   if (cleaned.startsWith("{")) {
@@ -74,12 +81,28 @@ function localDevPins(): Map<ProfileId, string> {
 export function pinMapStatus(): {
   configured: boolean;
   parsedCount: number;
+  envLen: number;
+  hasAmandaToken: boolean;
+  hasEquals: boolean;
 } {
   const fromEnv = process.env.MOVIE_BOX_PROFILE_PINS?.trim() ?? "";
   if (fromEnv === "") {
-    return { configured: false, parsedCount: 0 };
+    return {
+      configured: false,
+      parsedCount: 0,
+      envLen: 0,
+      hasAmandaToken: false,
+      hasEquals: false,
+    };
   }
-  return { configured: true, parsedCount: parsePinMap(fromEnv).size };
+  const cleaned = sanitizePinEnv(fromEnv);
+  return {
+    configured: true,
+    parsedCount: parsePinMap(fromEnv).size,
+    envLen: fromEnv.length,
+    hasAmandaToken: /amanda/i.test(cleaned),
+    hasEquals: cleaned.includes("=") || cleaned.includes(":"),
+  };
 }
 
 export function getExpectedPin(profileId: ProfileId): string | null {
