@@ -46,21 +46,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const limited = await rateLimit(
-    clientKey(request, "profile-pin"),
-    3,
-    15 * 60_000,
-  );
-  if (!limited.ok) {
-    return Response.json(
-      { error: "muitas tentativas; espere um pouco" },
-      {
-        status: 429,
-        headers: { "retry-after": String(limited.retryAfterSec) },
-      },
-    );
-  }
-
   const raw = body.profile_id;
   if (typeof raw !== "string" || !isProfileId(raw)) {
     return Response.json({ error: "perfil inválido" }, { status: 400 });
@@ -92,6 +77,24 @@ export async function POST(request: Request) {
     );
   }
   if (pinResult !== "ok") {
+    // Conta só PIN errado; chave nova limpa bloqueios antigos do debug.
+    const limited = await rateLimit(
+      clientKey(request, "profile-pin-v2"),
+      10,
+      10 * 60_000,
+    );
+    if (!limited.ok) {
+      const mins = Math.max(1, Math.ceil(limited.retryAfterSec / 60));
+      return Response.json(
+        {
+          error: `muitas tentativas; espere cerca de ${mins} min`,
+        },
+        {
+          status: 429,
+          headers: { "retry-after": String(limited.retryAfterSec) },
+        },
+      );
+    }
     return Response.json({ error: "PIN incorreto" }, { status: 401 });
   }
 
