@@ -1,0 +1,32 @@
+export type RatingRow = {
+  id: number;
+  user_sub: string;
+  user_name: string;
+  tmdb_id: number;
+  title: string;
+  poster_path: string | null;
+  release_year: string | null;
+  rating: string | number;
+  summary: string | null;
+  created_at: string | Date;
+  updated_at: string | Date;
+};
+
+export type CommentRow = {
+  id: number;
+  user_sub: string;
+  user_name: string;
+  tmdb_id: number;
+  body: string;
+  created_at: string | Date;
+};
+
+export type FilmGroupRow = {
+  tmdb_id: number;
+  title: string;
+  poster_path: string | null;
+  release_year: string | null;
+  rating_count: string | number;
+  avg_rating: string | number;
+  last_rated_at: string | Date;
+};

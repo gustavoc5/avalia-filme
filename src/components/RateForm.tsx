@@ -1,0 +1,78 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type FormEvent } from "react";
+import { StarRating } from "@/components/StarRating";
+
+type Props = {
+  tmdbId: number;
+  title: string;
+  posterPath: string | null;
+  releaseYear: string;
+  initialRating?: number;
+  initialSummary?: string;
+};
+
+export function RateForm({
+  tmdbId,
+  title,
+  posterPath,
+  releaseYear,
+  initialRating = 0,
+  initialSummary = "",
+}: Props) {
+  const router = useRouter();
+  const [rating, setRating] = useState(initialRating || 3);
+  const [summary, setSummary] = useState(initialSummary);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    startTransition(async () => {
+      const res = await fetch("/api/ratings", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          tmdb_id: tmdbId,
+          title,
+          poster_path: posterPath,
+          release_year: releaseYear,
+          rating,
+          summary,
+        }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(data.error || "Não foi possível salvar a nota.");
+        return;
+      }
+      setMessage("Nota salva.");
+      router.refresh();
+    });
+  }
+
+  return (
+    <form className="rate-form" onSubmit={onSubmit}>
+      <h2>Sua nota</h2>
+      <StarRating value={rating} onChange={setRating} />
+      <label htmlFor="summary">Resumo curto (opcional)</label>
+      <textarea
+        id="summary"
+        maxLength={280}
+        rows={3}
+        value={summary}
+        onChange={(e) => setSummary(e.target.value)}
+        placeholder="Uma frase sobre o filme…"
+      />
+      <button type="submit" className="btn-primary" disabled={pending}>
+        {pending ? "Salvando…" : "Salvar nota"}
+      </button>
+      {message ? <p className="form-ok">{message}</p> : null}
+      {error ? <p className="form-error">{error}</p> : null}
+    </form>
+  );
+}
