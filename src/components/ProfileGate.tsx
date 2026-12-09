@@ -1,11 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useProfile } from "@/components/ProfileProvider";
 import type { ProfileId } from "@/lib/profiles";
 
 export function ProfileGate({ children }: { children: ReactNode }) {
   const { ready, profile, profiles, setProfileId } = useProfile();
+  const [pendingId, setPendingId] = useState<ProfileId | null>(null);
+  const [error, setError] = useState("");
 
   if (!ready) {
     return (
@@ -31,7 +33,16 @@ export function ProfileGate({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   className="profile-picker__btn"
-                  onClick={() => setProfileId(p.id as ProfileId)}
+                  disabled={pendingId !== null}
+                  onClick={() => {
+                    setError("");
+                    setPendingId(p.id);
+                    void setProfileId(p.id)
+                      .catch(() =>
+                        setError("Não foi possível entrar com esse nome."),
+                      )
+                      .finally(() => setPendingId(null));
+                  }}
                 >
                   <span className="profile-picker__initial">
                     {p.name
@@ -40,11 +51,14 @@ export function ProfileGate({ children }: { children: ReactNode }) {
                       .join("")
                       .slice(0, 2)}
                   </span>
-                  <span className="profile-picker__name">{p.name}</span>
+                  <span className="profile-picker__name">
+                    {pendingId === p.id ? "Entrando…" : p.name}
+                  </span>
                 </button>
               </li>
             ))}
           </ul>
+          {error ? <p className="form-error">{error}</p> : null}
         </div>
       </main>
     );

@@ -1,5 +1,8 @@
 import { sql } from "@/lib/db";
-import { parseProfileFromBody } from "@/lib/profiles";
+import {
+  assertSameSiteMutation,
+  getSessionProfile,
+} from "@/lib/profile-session";
 import type { RatingRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -33,16 +36,22 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const blocked = assertSameSiteMutation(request);
+  if (blocked) return blocked;
+
+  const profile = getSessionProfile(request);
+  if (!profile) {
+    return Response.json(
+      { error: "escolha quem você é" },
+      { status: 401 },
+    );
+  }
+
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     return Response.json({ error: "JSON inválido" }, { status: 400 });
-  }
-
-  const profile = parseProfileFromBody(body);
-  if (!profile) {
-    return Response.json({ error: "perfil inválido" }, { status: 400 });
   }
 
   const tmdbId = Number(body.tmdb_id);

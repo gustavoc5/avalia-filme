@@ -21,8 +21,8 @@ type ProfileContextValue = {
   ready: boolean;
   profile: Profile | null;
   profiles: Profile[];
-  setProfileId: (id: ProfileId) => void;
-  clearProfile: () => void;
+  setProfileId: (id: ProfileId) => Promise<void>;
+  clearProfile: () => Promise<void>;
 };
 
 const ProfileContext = createContext<ProfileContextValue | null>(null);
@@ -32,27 +32,72 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-      setProfile(getProfile(saved));
-    } catch {
-      setProfile(null);
-    }
-    setReady(true);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/profile", { cache: "no-store" });
+        if (res.ok) {
+          const data = (await res.json()) as { profile: Profile | null };
+          if (!cancelled && data.profile) {
+            setProfile(data.profile);
+            try {
+              window.localStorage.setItem(
+                PROFILE_STORAGE_KEY,
+                data.profile.id,
+              );
+            } catch {
+              // ignore
+            }
+            setReady(true);
+            return;
+          }
+        }
+      } catch {
+        // fall through to local hint
+      }
+      if (cancelled) return;
+      // UI hint only — server session cookie is authoritative for writes.
+      try {
+        const saved = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+        setProfile(getProfile(saved));
+      } catch {
+        setProfile(null);
+      }
+      setReady(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const setProfileId = useCallback((id: ProfileId) => {
+  const setProfileId = useCallback(async (id: ProfileId) => {
     const next = getProfile(id);
     if (!next) return;
-    setProfile(next);
+    const res = await fetch("/api/profile", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ profile_id: id }),
+    });
+    if (!res.ok) {
+      throw new Error("Não foi possível definir o perfil");
+    }
+    const data = (await res.json()) as { profile: Profile | null };
+    setProfile(data.profile);
     try {
-      window.localStorage.setItem(PROFILE_STORAGE_KEY, next.id);
+      if (data.profile) {
+        window.localStorage.setItem(PROFILE_STORAGE_KEY, data.profile.id);
+      }
     } catch {
-      // ignore quota / private mode
+      // ignore
     }
   }, []);
 
-  const clearProfile = useCallback(() => {
+  const clearProfile = useCallback(async () => {
+    await fetch("/api/profile", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ clear: true }),
+    });
     setProfile(null);
     try {
       window.localStorage.removeItem(PROFILE_STORAGE_KEY);

@@ -27,7 +27,6 @@ export function CommentForm({ tmdbId }: Props) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          profile_id: profile.id,
           tmdb_id: tmdbId,
           body,
         }),
