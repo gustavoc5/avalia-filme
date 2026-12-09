@@ -59,10 +59,14 @@ export function SearchBox() {
         id="movie-search"
         className="search-panel__input"
         type="search"
+        inputMode="search"
+        enterKeyHint="search"
         placeholder="Digite o nome do filme…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
         autoFocus
       />
       <p className="search-panel__hint">

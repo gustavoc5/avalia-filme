@@ -22,6 +22,13 @@ export const metadata: Metadata = {
   description: "Notas e comentários de filmes para o grupo cgg web.",
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover" as const,
+  themeColor: "#0c0b0a",
+};
+
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({

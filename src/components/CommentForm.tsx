@@ -43,6 +43,8 @@ export function CommentForm({ tmdbId }: Props) {
         onChange={(e) => setBody(e.target.value)}
         placeholder="O que o grupo precisa saber…"
         required
+        enterKeyHint="send"
+        autoComplete="off"
       />
       <button type="submit" className="btn-secondary" disabled={pending || !body.trim()}>
         {pending ? "Enviando…" : "Comentar"}

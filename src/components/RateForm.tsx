@@ -59,6 +59,9 @@ export function RateForm({
     <form className="rate-form" onSubmit={onSubmit}>
       <h2>Sua nota</h2>
       <StarRating value={rating} onChange={setRating} />
+      <p className="rate-form__value" aria-live="polite">
+        {rating % 1 === 0 ? rating.toFixed(0) : rating.toFixed(1)} de 5
+      </p>
       <label htmlFor="summary">Resumo curto (opcional)</label>
       <textarea
         id="summary"
@@ -67,6 +70,8 @@ export function RateForm({
         value={summary}
         onChange={(e) => setSummary(e.target.value)}
         placeholder="Uma frase sobre o filme…"
+        enterKeyHint="done"
+        autoComplete="off"
       />
       <button type="submit" className="btn-primary" disabled={pending}>
         {pending ? "Salvando…" : "Salvar nota"}

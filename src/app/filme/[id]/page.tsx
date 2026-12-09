@@ -74,11 +74,11 @@ export default async function FilmePage({ params }: Props) {
                 : ""}
             </p>
             {movie.tagline ? <p>{movie.tagline}</p> : null}
-            <p>{movie.overview || "Sem sinopse."}</p>
+            <p className="movie-hero__overview">
+              {movie.overview || "Sem sinopse."}
+            </p>
             {sample ? (
-              <span className="sample-banner">
-                Dados de exemplo — adicione TMDB_API_KEY nos secrets do Cursor
-              </span>
+              <span className="sample-banner">Dados de exemplo (catálogo local)</span>
             ) : null}
           </div>
         </div>
