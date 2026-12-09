@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { Fraunces, Outfit } from "next/font/google";
-import { SiteHeader } from "@/components/SiteHeader";
-import { getIdentity } from "../../cursor/identity";
+import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
 const display = Fraunces({
@@ -29,28 +27,16 @@ export const viewport = {
   themeColor: "#0c0b0a",
 };
 
-export const dynamic = "force-dynamic";
-
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const headerList = await headers();
-  const identity = await getIdentity(headerList);
-  const viewerName = identity.verified
-    ? identity.name || identity.email || "Membro"
-    : undefined;
-
   return (
     <html lang="pt-BR">
       <body className={`${display.variable} ${body.variable} antialiased`}>
         <div className="page-shell">
-          <SiteHeader
-            viewerName={viewerName}
-            simulated={identity.verified ? identity.simulated === true : false}
-          />
-          {children}
+          <AppShell>{children}</AppShell>
         </div>
       </body>
     </html>

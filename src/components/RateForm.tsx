@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { StarRating } from "@/components/StarRating";
+import { useProfile } from "@/components/ProfileProvider";
 
 type Props = {
   tmdbId: number;
@@ -22,6 +23,7 @@ export function RateForm({
   initialSummary = "",
 }: Props) {
   const router = useRouter();
+  const { profile } = useProfile();
   const [rating, setRating] = useState(initialRating || 3);
   const [summary, setSummary] = useState(initialSummary);
   const [message, setMessage] = useState("");
@@ -30,6 +32,10 @@ export function RateForm({
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!profile) {
+      setError("Escolha quem você é antes de salvar.");
+      return;
+    }
     setError("");
     setMessage("");
     startTransition(async () => {
@@ -37,6 +43,7 @@ export function RateForm({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
+          profile_id: profile.id,
           tmdb_id: tmdbId,
           title,
           poster_path: posterPath,
@@ -57,7 +64,7 @@ export function RateForm({
 
   return (
     <form className="rate-form" onSubmit={onSubmit}>
-      <h2>Sua nota</h2>
+      <h2>Sua nota{profile ? ` · ${profile.name}` : ""}</h2>
       <StarRating value={rating} onChange={setRating} />
       <p className="rate-form__value" aria-live="polite">
         {rating % 1 === 0 ? rating.toFixed(0) : rating.toFixed(1)} de 5
@@ -73,7 +80,7 @@ export function RateForm({
         enterKeyHint="done"
         autoComplete="off"
       />
-      <button type="submit" className="btn-primary" disabled={pending}>
+      <button type="submit" className="btn-primary" disabled={pending || !profile}>
         {pending ? "Salvando…" : "Salvar nota"}
       </button>
       {message ? <p className="form-ok">{message}</p> : null}

@@ -1,11 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { useProfile } from "@/components/ProfileProvider";
 
-type Props = {
-  viewerName?: string;
-  simulated?: boolean;
-};
+export function SiteHeader() {
+  const { profile, clearProfile } = useProfile();
 
-export function SiteHeader({ viewerName, simulated }: Props) {
   return (
     <header className="site-header">
       <Link href="/" className="brand-mark" aria-label="Movie Box início">
@@ -17,13 +17,21 @@ export function SiteHeader({ viewerName, simulated }: Props) {
         <Link href="/buscar">Buscar</Link>
         <Link href="/filmes">Filmes</Link>
       </nav>
-      {viewerName ? (
-        <p className="viewer-chip" title={simulated ? "Viewer simulado (dev)" : undefined}>
+      {profile ? (
+        <div className="viewer-chip">
           <span className="viewer-chip__label">você</span>
-          <span className="viewer-chip__name">{viewerName}</span>
-        </p>
+          <button
+            type="button"
+            className="viewer-chip__switch"
+            onClick={clearProfile}
+            title="Trocar de perfil"
+          >
+            <span className="viewer-chip__name">{profile.name}</span>
+            <span className="viewer-chip__action">trocar</span>
+          </button>
+        </div>
       ) : (
-        <p className="viewer-chip viewer-chip--muted">entre com Cursor</p>
+        <p className="viewer-chip viewer-chip--muted">quem é você?</p>
       )}
     </header>
   );

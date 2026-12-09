@@ -1,18 +1,10 @@
-import { requireIdentity } from "../../../../cursor/identity";
 import { sql } from "@/lib/db";
+import { parseProfileFromBody } from "@/lib/profiles";
 import type { RatingRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-function personName(identity: { kind: string; name: string; email: string }): string {
-  if (identity.kind === "key") return identity.name || "API";
-  return identity.name?.trim() || identity.email?.trim() || "Membro";
-}
-
 export async function GET(request: Request) {
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) return identity;
-
   const { searchParams } = new URL(request.url);
   const tmdbId = searchParams.get("tmdb_id");
 
@@ -41,17 +33,16 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) return identity;
-  if (identity.kind === "key") {
-    return Response.json({ error: "somente pessoas" }, { status: 403 });
-  }
-
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     return Response.json({ error: "JSON inválido" }, { status: 400 });
+  }
+
+  const profile = parseProfileFromBody(body);
+  if (!profile) {
+    return Response.json({ error: "perfil inválido" }, { status: 400 });
   }
 
   const tmdbId = Number(body.tmdb_id);
@@ -76,7 +67,6 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  // Only half-star steps
   if (Math.round(rating * 2) !== rating * 2) {
     return Response.json(
       { error: "use meios pontos (ex.: 3,5)" },
@@ -84,7 +74,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const name = personName(identity);
   const rows = await sql<RatingRow>(
     `insert into ratings (
        user_sub, user_name, tmdb_id, title, poster_path, release_year, rating, summary, updated_at
@@ -98,7 +87,16 @@ export async function POST(request: Request) {
        summary = excluded.summary,
        updated_at = now()
      returning *`,
-    [identity.sub, name, tmdbId, title, posterPath, releaseYear, rating, summary],
+    [
+      profile.id,
+      profile.name,
+      tmdbId,
+      title,
+      posterPath,
+      releaseYear,
+      rating,
+      summary,
+    ],
   );
 
   return Response.json(

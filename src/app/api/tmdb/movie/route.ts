@@ -1,12 +1,8 @@
-import { requireIdentity } from "../../../../../cursor/identity";
 import { getMovie } from "@/lib/tmdb";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) return identity;
-
   const { searchParams } = new URL(request.url);
   const id = Number(searchParams.get("id"));
   if (!Number.isFinite(id) || id <= 0) {

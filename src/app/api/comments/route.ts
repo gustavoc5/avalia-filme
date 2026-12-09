@@ -1,18 +1,10 @@
-import { requireIdentity } from "../../../../cursor/identity";
 import { sql } from "@/lib/db";
+import { parseProfileFromBody } from "@/lib/profiles";
 import type { CommentRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-function personName(identity: { kind: string; name: string; email: string }): string {
-  if (identity.kind === "key") return identity.name || "API";
-  return identity.name?.trim() || identity.email?.trim() || "Membro";
-}
-
 export async function GET(request: Request) {
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) return identity;
-
   const { searchParams } = new URL(request.url);
   const tmdbId = Number(searchParams.get("tmdb_id"));
   if (!Number.isFinite(tmdbId) || tmdbId <= 0) {
@@ -30,17 +22,16 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) return identity;
-  if (identity.kind === "key") {
-    return Response.json({ error: "somente pessoas" }, { status: 403 });
-  }
-
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     return Response.json({ error: "JSON inválido" }, { status: 400 });
+  }
+
+  const profile = parseProfileFromBody(body);
+  if (!profile) {
+    return Response.json({ error: "perfil inválido" }, { status: 400 });
   }
 
   const tmdbId = Number(body.tmdb_id);
@@ -56,7 +47,7 @@ export async function POST(request: Request) {
     `insert into comments (user_sub, user_name, tmdb_id, body)
      values ($1, $2, $3, $4)
      returning *`,
-    [identity.sub, personName(identity), tmdbId, text],
+    [profile.id, profile.name, tmdbId, text],
   );
 
   return Response.json(

@@ -70,7 +70,11 @@ export function SearchBox() {
         autoFocus
       />
       <p className="search-panel__hint">
-        {pending ? "Buscando…" : sample ? "Catálogo de exemplo (TMDB sem chave)" : "Catálogo ao vivo via TMDB"}
+        {pending
+          ? "Buscando…"
+          : sample
+            ? "Modo amostra: resultados locais (TMDB_API_KEY ausente)"
+            : "Catálogo ao vivo via TMDB"}
       </p>
       {error ? <p className="form-error">{error}</p> : null}
       <ul className="search-results">
