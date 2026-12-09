@@ -1,13 +1,37 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
 import { getProfile, type Profile, type ProfileId, isProfileId } from "@/lib/profiles";
 
 export const PROFILE_COOKIE = "mb_profile";
 
+const cache = globalThis as unknown as { __mbSessionKey?: string };
+
+/**
+ * Session MAC key from platform/env secrets only.
+ * Never ships a fixed fallback string — local/dev without secrets gets an
+ * ephemeral in-memory key (lost on process restart).
+ */
 function signingKey(): string {
+  const sessionSecret = process.env.MOVIE_BOX_SESSION_SECRET?.trim() ?? "";
+  if (sessionSecret !== "") {
+    return createHash("sha256")
+      .update(`mb-sess:${sessionSecret}`)
+      .digest("hex");
+  }
   const appId = process.env.CURSOR_APP_ID?.trim() ?? "";
-  if (appId !== "") return `movie-box-profile:${appId}`;
-  // Local/dev only — production publish always sets CURSOR_APP_ID.
-  return "movie-box-local-dev-only";
+  if (appId !== "") {
+    return createHash("sha256").update(`mb-app:${appId}`).digest("hex");
+  }
+  const pins = process.env.MOVIE_BOX_PROFILE_PINS?.trim() ?? "";
+  if (pins !== "") {
+    return createHash("sha256").update(`mb-pins:${pins}`).digest("hex");
+  }
+  cache.__mbSessionKey ??= randomBytes(32).toString("hex");
+  return cache.__mbSessionKey;
 }
 
 function sign(profileId: ProfileId): string {
