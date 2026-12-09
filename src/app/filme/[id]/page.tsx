@@ -2,9 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MovieActions } from "@/components/MovieActions";
 import { sql } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
+import { getServerSessionProfile } from "@/lib/server-session";
 import { getMovie } from "@/lib/tmdb";
 import { tmdbBackdropUrl, tmdbPosterUrl, yearFromDate } from "@/lib/tmdb-shared";
 import type { CommentRow, RatingRow } from "@/lib/types";
+import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +16,32 @@ type Props = {
 };
 
 export default async function FilmePage({ params }: Props) {
+  const session = await getServerSessionProfile();
+  if (!session) {
+    return (
+      <main className="section">
+        <p className="empty-state">Entre com seu PIN para ver este filme.</p>
+      </main>
+    );
+  }
+
   const { id: raw } = await params;
   const id = Number(raw);
   if (!Number.isFinite(id) || id <= 0) notFound();
+
+  const hdrs = await headers();
+  const fwd = hdrs.get("x-forwarded-for");
+  const ip = (fwd?.split(",")[0] || hdrs.get("x-real-ip") || "local").trim();
+  const limited = await rateLimit(`filme-page:${ip}`, 30, 60_000);
+  if (!limited.ok) {
+    return (
+      <main className="section">
+        <p className="empty-state">
+          Muitas consultas; espere um pouco e tente de novo.
+        </p>
+      </main>
+    );
+  }
 
   const [{ movie, sample }, ratings, comments] = await Promise.all([
     getMovie(id),

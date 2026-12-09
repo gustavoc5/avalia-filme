@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import {
   PROFILE_STORAGE_KEY,
   PROFILES,
@@ -28,6 +29,7 @@ type ProfileContextValue = {
 const ProfileContext = createContext<ProfileContextValue | null>(null);
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [demoPins, setDemoPins] = useState(false);
@@ -90,7 +92,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore
     }
-  }, []);
+    router.refresh();
+  }, [router]);
 
   const clearProfile = useCallback(async () => {
     await fetch("/api/profile", {
@@ -104,7 +107,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore
     }
-  }, []);
+    router.refresh();
+  }, [router]);
 
   const value = useMemo(
     () => ({

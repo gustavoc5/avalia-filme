@@ -1,15 +1,19 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
 import { formatWhen, starsLabel } from "@/lib/format";
+import { getServerSessionProfile } from "@/lib/server-session";
 import { tmdbPosterUrl } from "@/lib/tmdb-shared";
 import type { RatingRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const ratings = await sql<RatingRow>(
-    `select * from ratings order by created_at desc limit 40`,
-  );
+  const session = await getServerSessionProfile();
+  const ratings = session
+    ? await sql<RatingRow>(
+        `select * from ratings order by created_at desc limit 40`,
+      )
+    : [];
 
   return (
     <main>
@@ -41,7 +45,9 @@ export default async function HomePage() {
           </div>
         </div>
 
-        {ratings.length === 0 ? (
+        {!session ? (
+          <p className="empty-state">Entre com seu PIN para ver o feed.</p>
+        ) : ratings.length === 0 ? (
           <p className="empty-state">
             Ainda não há notas.{" "}
             <Link href="/buscar">Busque um filme</Link> e registre a primeira.
@@ -52,7 +58,10 @@ export default async function HomePage() {
               const poster = tmdbPosterUrl(row.poster_path, "w342");
               return (
                 <li key={row.id} className="feed-item">
-                  <Link href={`/filme/${row.tmdb_id}`} className="feed-item__poster">
+                  <Link
+                    href={`/filme/${row.tmdb_id}`}
+                    className="feed-item__poster"
+                  >
                     {poster ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={poster} alt="" width={64} height={96} />
@@ -71,7 +80,9 @@ export default async function HomePage() {
                     </span>
                     {row.summary ? <span>{row.summary}</span> : null}
                   </div>
-                  <div className="feed-item__score">{starsLabel(row.rating)}</div>
+                  <div className="feed-item__score">
+                    {starsLabel(row.rating)}
+                  </div>
                 </li>
               );
             })}

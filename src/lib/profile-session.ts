@@ -76,6 +76,24 @@ export function getSessionProfile(request: Request): Profile | null {
   return verifyProfileCookieValue(readCookie(request, PROFILE_COOKIE));
 }
 
+/** Session for Route Handlers — 401 JSON when missing. */
+export function requireSessionProfile(
+  request: Request,
+): Profile | Response {
+  const profile = getSessionProfile(request);
+  if (!profile) {
+    return Response.json(
+      { error: "escolha quem você é" },
+      { status: 401, headers: { "cache-control": "private, no-store" } },
+    );
+  }
+  return profile;
+}
+
+export function isProfile(value: Profile | Response): value is Profile {
+  return !(value instanceof Response);
+}
+
 /** Defense for cookie-authenticated state-changing requests. */
 export function assertSameSiteMutation(request: Request): Response | null {
   const site = (request.headers.get("sec-fetch-site") ?? "").toLowerCase();

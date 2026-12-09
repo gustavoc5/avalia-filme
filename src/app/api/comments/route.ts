@@ -2,6 +2,8 @@ import { sql } from "@/lib/db";
 import {
   assertSameSiteMutation,
   getSessionProfile,
+  isProfile,
+  requireSessionProfile,
 } from "@/lib/profile-session";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { CommentRow } from "@/lib/types";
@@ -9,6 +11,24 @@ import type { CommentRow } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const session = requireSessionProfile(request);
+  if (!isProfile(session)) return session;
+
+  const limited = await rateLimit(
+    clientKey(request, "comments-get"),
+    60,
+    60_000,
+  );
+  if (!limited.ok) {
+    return Response.json(
+      { error: "muitas tentativas; espere um pouco" },
+      {
+        status: 429,
+        headers: { "retry-after": String(limited.retryAfterSec) },
+      },
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const tmdbId = Number(searchParams.get("tmdb_id"));
   if (!Number.isFinite(tmdbId) || tmdbId <= 0) {
