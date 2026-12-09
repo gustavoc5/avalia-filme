@@ -4,6 +4,8 @@ import { formatRating, formatWhen } from "@/lib/format";
 import { tmdbPosterUrl } from "@/lib/tmdb-shared";
 import type { FilmGroupRow } from "@/lib/types";
 
+export const dynamic = "force-dynamic";
+
 export default async function FilmesPage() {
   const films = await sql<FilmGroupRow>(
     `select

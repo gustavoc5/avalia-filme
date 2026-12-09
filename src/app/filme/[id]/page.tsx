@@ -6,6 +6,8 @@ import { getMovie } from "@/lib/tmdb";
 import { tmdbBackdropUrl, tmdbPosterUrl, yearFromDate } from "@/lib/tmdb-shared";
 import type { CommentRow, RatingRow } from "@/lib/types";
 
+export const dynamic = "force-dynamic";
+
 type Props = {
   params: Promise<{ id: string }>;
 };

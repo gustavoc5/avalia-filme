@@ -4,6 +4,8 @@ import { formatWhen, starsLabel } from "@/lib/format";
 import { tmdbPosterUrl } from "@/lib/tmdb-shared";
 import type { RatingRow } from "@/lib/types";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const ratings = await sql<RatingRow>(
     `select * from ratings order by created_at desc limit 40`,
