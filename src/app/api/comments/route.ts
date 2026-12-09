@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   const blocked = assertSameSiteMutation(request);
   if (blocked) return blocked;
 
-  const limited = rateLimit(clientKey(request, "comments"), 30, 60_000);
+  const limited = await rateLimit(clientKey(request, "comments"), 20, 60_000);
   if (!limited.ok) {
     return Response.json(
       { error: "muitas tentativas; espere um pouco" },

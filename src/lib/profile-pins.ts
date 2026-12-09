@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import type { ProfileId } from "@/lib/profiles";
 import { PROFILES } from "@/lib/profiles";
 
+const MIN_PROD_PIN_LEN = 8;
+
 /** Env format: amanda=....;ana-clara=....;gustavo=.... */
 export function pinsConfigured(): boolean {
   return (process.env.MOVIE_BOX_PROFILE_PINS?.trim() ?? "") !== "";
@@ -27,7 +29,6 @@ function parsePinMap(raw: string): Map<ProfileId, string> {
 }
 
 function localDevPins(): Map<ProfileId, string> {
-  // Only used when the platform app id is unset (this VM / local).
   const map = new Map<ProfileId, string>();
   for (const p of PROFILES) map.set(p.id, "demo");
   return map;
@@ -47,9 +48,15 @@ export function getExpectedPin(profileId: ProfileId): string | null {
 export function verifyProfilePin(
   profileId: ProfileId,
   pin: string,
-): "ok" | "bad_pin" | "pins_unset" {
+): "ok" | "bad_pin" | "pins_unset" | "pin_too_short" {
   const expected = getExpectedPin(profileId);
   if (expected == null) return "pins_unset";
+  if (
+    process.env.CURSOR_APP_ID?.trim() &&
+    expected.length < MIN_PROD_PIN_LEN
+  ) {
+    return "pin_too_short";
+  }
   const a = Buffer.from(pin.normalize("NFKC"));
   const b = Buffer.from(expected.normalize("NFKC"));
   if (a.length !== b.length) return "bad_pin";
@@ -61,7 +68,5 @@ export function verifyProfilePin(
 }
 
 export function usingLocalDemoPins(): boolean {
-  return (
-    !pinsConfigured() && !(process.env.CURSOR_APP_ID?.trim())
-  );
+  return !pinsConfigured() && !process.env.CURSOR_APP_ID?.trim();
 }

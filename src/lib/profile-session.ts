@@ -11,45 +11,44 @@ export const PROFILE_COOKIE = "mb_profile";
 const cache = globalThis as unknown as { __mbSessionKey?: string };
 
 /**
- * Session MAC key from platform/env secrets only.
- * Never ships a fixed fallback string — local/dev without secrets gets an
- * ephemeral in-memory key (lost on process restart).
+ * MAC key must come from MOVIE_BOX_SESSION_SECRET in production.
+ * Never derive from CURSOR_APP_ID. Local/dev without that secret uses an
+ * ephemeral in-memory key (not a fixed string in source).
  */
-function signingKey(): string {
+export function signingKey(): string | null {
   const sessionSecret = process.env.MOVIE_BOX_SESSION_SECRET?.trim() ?? "";
   if (sessionSecret !== "") {
     return createHash("sha256")
       .update(`mb-sess:${sessionSecret}`)
       .digest("hex");
   }
-  const appId = process.env.CURSOR_APP_ID?.trim() ?? "";
-  if (appId !== "") {
-    return createHash("sha256").update(`mb-app:${appId}`).digest("hex");
-  }
-  const pins = process.env.MOVIE_BOX_PROFILE_PINS?.trim() ?? "";
-  if (pins !== "") {
-    return createHash("sha256").update(`mb-pins:${pins}`).digest("hex");
+  if (process.env.CURSOR_APP_ID?.trim()) {
+    return null;
   }
   cache.__mbSessionKey ??= randomBytes(32).toString("hex");
   return cache.__mbSessionKey;
 }
 
-function sign(profileId: ProfileId): string {
-  return createHmac("sha256", signingKey()).update(profileId).digest("base64url");
+function sign(profileId: ProfileId, key: string): string {
+  return createHmac("sha256", key).update(profileId).digest("base64url");
 }
 
-export function encodeProfileCookie(profileId: ProfileId): string {
-  return `${profileId}.${sign(profileId)}`;
+export function encodeProfileCookie(profileId: ProfileId): string | null {
+  const key = signingKey();
+  if (!key) return null;
+  return `${profileId}.${sign(profileId, key)}`;
 }
 
 export function verifyProfileCookieValue(raw: string | undefined): Profile | null {
   if (!raw) return null;
+  const key = signingKey();
+  if (!key) return null;
   const dot = raw.indexOf(".");
   if (dot <= 0) return null;
   const id = raw.slice(0, dot);
   const mac = raw.slice(dot + 1);
   if (!isProfileId(id) || !mac) return null;
-  const expected = sign(id);
+  const expected = sign(id, key);
   try {
     const a = Buffer.from(mac);
     const b = Buffer.from(expected);
@@ -92,7 +91,7 @@ export function assertSameSiteMutation(request: Request): Response | null {
   return Response.json({ error: "origem inválida" }, { status: 403 });
 }
 
-export function profileCookieHeader(profileId: ProfileId | null): string {
+export function profileCookieHeader(profileId: ProfileId | null): string | null {
   const secure =
     process.env.NODE_ENV === "production" ||
     Boolean(process.env.CURSOR_APP_ID?.trim());
@@ -101,7 +100,9 @@ export function profileCookieHeader(profileId: ProfileId | null): string {
       secure ? "; Secure" : ""
     }`;
   }
-  const value = encodeURIComponent(encodeProfileCookie(profileId));
+  const encoded = encodeProfileCookie(profileId);
+  if (!encoded) return null;
+  const value = encodeURIComponent(encoded);
   return `${PROFILE_COOKIE}=${value}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${
     secure ? "; Secure" : ""
   }`;

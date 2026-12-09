@@ -1,30 +1,47 @@
-type Bucket = { count: number; resetAt: number };
+import { sql } from "@/lib/db";
 
-const buckets = new Map<string, Bucket>();
-
-export function rateLimit(
+export async function rateLimit(
   key: string,
   limit: number,
   windowMs: number,
-): { ok: true } | { ok: false; retryAfterSec: number } {
+): Promise<{ ok: true } | { ok: false; retryAfterSec: number }> {
   const now = Date.now();
-  const current = buckets.get(key);
-  if (!current || current.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    return { ok: true };
-  }
-  if (current.count >= limit) {
+  const resetAt = new Date(now + windowMs);
+
+  const rows = await sql<{ hit_count: number; reset_at: string | Date }>(
+    `insert into rate_limits (bucket_key, hit_count, reset_at)
+     values ($1, 1, $2)
+     on conflict (bucket_key) do update set
+       hit_count = case
+         when rate_limits.reset_at <= now() then 1
+         else rate_limits.hit_count + 1
+       end,
+       reset_at = case
+         when rate_limits.reset_at <= now() then excluded.reset_at
+         else rate_limits.reset_at
+       end
+     returning hit_count, reset_at`,
+    [key, resetAt.toISOString()],
+  );
+
+  const row = rows[0];
+  if (!row) return { ok: true };
+  if (row.hit_count > limit) {
+    const end = new Date(row.reset_at).getTime();
     return {
       ok: false,
-      retryAfterSec: Math.max(1, Math.ceil((current.resetAt - now) / 1000)),
+      retryAfterSec: Math.max(1, Math.ceil((end - now) / 1000)),
     };
   }
-  current.count += 1;
   return { ok: true };
 }
 
 export function clientKey(request: Request, route: string): string {
   const fwd = request.headers.get("x-forwarded-for");
-  const ip = (fwd?.split(",")[0] || request.headers.get("x-real-ip") || "local").trim();
+  const ip = (
+    fwd?.split(",")[0] ||
+    request.headers.get("x-real-ip") ||
+    "local"
+  ).trim();
   return `${route}:${ip}`;
 }

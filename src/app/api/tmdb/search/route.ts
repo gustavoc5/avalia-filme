@@ -1,10 +1,15 @@
-import { searchMovies } from "@/lib/tmdb";
+import { getSessionProfile } from "@/lib/profile-session";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
+import { searchMovies } from "@/lib/tmdb";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const limited = rateLimit(clientKey(request, "tmdb-search"), 60, 60_000);
+  if (!getSessionProfile(request)) {
+    return Response.json({ error: "entre com seu perfil" }, { status: 401 });
+  }
+
+  const limited = await rateLimit(clientKey(request, "tmdb-search"), 30, 60_000);
   if (!limited.ok) {
     return Response.json(
       { error: "muitas buscas; espere um pouco" },

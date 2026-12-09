@@ -4,6 +4,7 @@ import {
   assertSameSiteMutation,
   getSessionProfile,
   profileCookieHeader,
+  signingKey,
 } from "@/lib/profile-session";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 
@@ -24,17 +25,6 @@ export async function POST(request: Request) {
   const blocked = assertSameSiteMutation(request);
   if (blocked) return blocked;
 
-  const limited = rateLimit(clientKey(request, "profile"), 5, 60_000);
-  if (!limited.ok) {
-    return Response.json(
-      { error: "muitas tentativas; espere um pouco" },
-      {
-        status: 429,
-        headers: { "retry-after": String(limited.retryAfterSec) },
-      },
-    );
-  }
-
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -44,13 +34,29 @@ export async function POST(request: Request) {
 
   const clear = body.clear === true;
   if (clear) {
+    const clearCookie = profileCookieHeader(null);
     return Response.json(
       { profile: null },
       {
         headers: {
           "cache-control": "private, no-store",
-          "set-cookie": profileCookieHeader(null),
+          ...(clearCookie ? { "set-cookie": clearCookie } : {}),
         },
+      },
+    );
+  }
+
+  const limited = await rateLimit(
+    clientKey(request, "profile-pin"),
+    3,
+    15 * 60_000,
+  );
+  if (!limited.ok) {
+    return Response.json(
+      { error: "muitas tentativas; espere um pouco" },
+      {
+        status: 429,
+        headers: { "retry-after": String(limited.retryAfterSec) },
       },
     );
   }
@@ -79,8 +85,32 @@ export async function POST(request: Request) {
       { status: 503 },
     );
   }
+  if (pinResult === "pin_too_short") {
+    return Response.json(
+      { error: "PIN do grupo precisa ter pelo menos 8 caracteres" },
+      { status: 503 },
+    );
+  }
   if (pinResult !== "ok") {
     return Response.json({ error: "PIN incorreto" }, { status: 401 });
+  }
+
+  if (!signingKey()) {
+    return Response.json(
+      {
+        error:
+          "sessão não configurada (secret MOVIE_BOX_SESSION_SECRET obrigatório)",
+      },
+      { status: 503 },
+    );
+  }
+
+  const setCookie = profileCookieHeader(profile.id);
+  if (!setCookie) {
+    return Response.json(
+      { error: "sessão não configurada" },
+      { status: 503 },
+    );
   }
 
   return Response.json(
@@ -88,7 +118,7 @@ export async function POST(request: Request) {
     {
       headers: {
         "cache-control": "private, no-store",
-        "set-cookie": profileCookieHeader(profile.id),
+        "set-cookie": setCookie,
       },
     },
   );
