@@ -34,6 +34,28 @@ function localDevPins(): Map<ProfileId, string> {
   return map;
 }
 
+export function pinMapStatus(): {
+  configured: boolean;
+  profiles: Record<ProfileId, boolean>;
+} {
+  const fromEnv = process.env.MOVIE_BOX_PROFILE_PINS?.trim() ?? "";
+  if (fromEnv === "") {
+    return {
+      configured: false,
+      profiles: { amanda: false, "ana-clara": false, gustavo: false },
+    };
+  }
+  const map = parsePinMap(fromEnv);
+  return {
+    configured: true,
+    profiles: {
+      amanda: map.has("amanda"),
+      "ana-clara": map.has("ana-clara"),
+      gustavo: map.has("gustavo"),
+    },
+  };
+}
+
 export function getExpectedPin(profileId: ProfileId): string | null {
   const fromEnv = process.env.MOVIE_BOX_PROFILE_PINS?.trim() ?? "";
   if (fromEnv !== "") {
@@ -48,9 +70,13 @@ export function getExpectedPin(profileId: ProfileId): string | null {
 export function verifyProfilePin(
   profileId: ProfileId,
   pin: string,
-): "ok" | "bad_pin" | "pins_unset" | "pin_too_short" {
+): "ok" | "bad_pin" | "pins_unset" | "pins_malformed" | "pin_too_short" {
+  const fromEnv = process.env.MOVIE_BOX_PROFILE_PINS?.trim() ?? "";
   const expected = getExpectedPin(profileId);
-  if (expected == null) return "pins_unset";
+  if (expected == null) {
+    if (fromEnv !== "") return "pins_malformed";
+    return "pins_unset";
+  }
   if (
     process.env.CURSOR_APP_ID?.trim() &&
     expected.length < MIN_PROD_PIN_LEN

@@ -1,5 +1,9 @@
 import { getProfile, isProfileId } from "@/lib/profiles";
-import { verifyProfilePin, usingLocalDemoPins } from "@/lib/profile-pins";
+import {
+  pinMapStatus,
+  verifyProfilePin,
+  usingLocalDemoPins,
+} from "@/lib/profile-pins";
 import {
   assertSameSiteMutation,
   getSessionProfile,
@@ -12,10 +16,13 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const profile = getSessionProfile(request);
+  const pins = pinMapStatus();
   return Response.json(
     {
       profile,
       demoPins: usingLocalDemoPins(),
+      pinsConfigured: pins.configured,
+      pinProfiles: pins.profiles,
     },
     { headers: { "cache-control": "private, no-store" } },
   );
@@ -65,7 +72,16 @@ export async function POST(request: Request) {
     return Response.json(
       {
         error:
-          "PINs do grupo ainda não configurados (secret MOVIE_BOX_PROFILE_PINS)",
+          "PINs do grupo ainda não configurados (secret MOVIE_BOX_PROFILE_PINS). Em Secrets, salva e usa Apply.",
+      },
+      { status: 503 },
+    );
+  }
+  if (pinResult === "pins_malformed") {
+    return Response.json(
+      {
+        error:
+          "Formato do MOVIE_BOX_PROFILE_PINS inválido. Use exatamente: amanda=...;ana-clara=...;gustavo=... (ids em minúsculas, mín. 8 chars cada)",
       },
       { status: 503 },
     );

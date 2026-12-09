@@ -5,7 +5,7 @@ Diário de filmes do grupo (estilo Letterboxd, MVP): buscar no TMDB, notar, resu
 Link **public** no celular: cada pessoa escolhe Amanda / Ana Clara / Gustavo e digita o **PIN** dela.
 
 Secrets:
-- `MOVIE_BOX_PROFILE_PINS` — `amanda=........;ana-clara=........;gustavo=........` (mín. 8 caracteres cada)
+- `MOVIE_BOX_PROFILE_PINS` — ids **exatos** em minúsculas: `amanda=........;ana-clara=........;gustavo=........` (mín. 8 caracteres cada; sem espaços nos nomes)
 - `MOVIE_BOX_SESSION_SECRET` — string longa aleatória para assinar a sessão (obrigatório em produção)
 - `TMDB_API_KEY` — catálogo ao vivo
 
