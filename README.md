@@ -23,3 +23,5 @@ Sem `TMDB_API_KEY`, a busca usa um catálogo de exemplo.
 
 - `npm run dev` — servidor local
 - `npm run build` — build + migrate (migrate só com `DATABASE_URL`)
+
+<!-- publish-bump 2026-12-09T03:25Z -->
