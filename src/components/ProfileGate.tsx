@@ -22,8 +22,8 @@ export function ProfileGate({ children }: { children: ReactNode }) {
           <p className="profile-gate__eyebrow">Movie Box</p>
           <h1>Você é quem?</h1>
           <p className="profile-gate__lead">
-            Escolha seu nome no grupo. Notas e comentários ficam ligados a esse
-            perfil neste aparelho.
+            Sem conta: abra o link no celular, escolha seu nome no grupo. Notas e
+            comentários ficam ligados a esse perfil neste aparelho.
           </p>
           <ul className="profile-picker">
             {profiles.map((p) => (
