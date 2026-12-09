@@ -9,6 +9,8 @@ Secrets:
 - `MOVIE_BOX_SESSION_SECRET` — string longa aleatória para assinar a sessão (obrigatório em produção)
 - `TMDB_API_KEY` — catálogo ao vivo
 
+Depois de editar um secret no Grok Build, use **Apply** (ou republicar) para o runtime ao vivo carregar o valor novo.
+
 ## Stack
 
 - Next.js (App Router)
