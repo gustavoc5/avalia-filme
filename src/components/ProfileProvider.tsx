@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  getProfile,
   PROFILE_STORAGE_KEY,
   PROFILES,
   type Profile,
@@ -21,7 +20,8 @@ type ProfileContextValue = {
   ready: boolean;
   profile: Profile | null;
   profiles: Profile[];
-  setProfileId: (id: ProfileId) => Promise<void>;
+  demoPins: boolean;
+  setProfileId: (id: ProfileId, pin: string) => Promise<void>;
   clearProfile: () => Promise<void>;
 };
 
@@ -30,6 +30,7 @@ const ProfileContext = createContext<ProfileContextValue | null>(null);
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [demoPins, setDemoPins] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,52 +38,51 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       try {
         const res = await fetch("/api/profile", { cache: "no-store" });
         if (res.ok) {
-          const data = (await res.json()) as { profile: Profile | null };
-          if (!cancelled && data.profile) {
+          const data = (await res.json()) as {
+            profile: Profile | null;
+            demoPins?: boolean;
+          };
+          if (!cancelled) {
+            setDemoPins(data.demoPins === true);
             setProfile(data.profile);
             try {
-              window.localStorage.setItem(
-                PROFILE_STORAGE_KEY,
-                data.profile.id,
-              );
+              if (data.profile) {
+                window.localStorage.setItem(
+                  PROFILE_STORAGE_KEY,
+                  data.profile.id,
+                );
+              } else {
+                window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+              }
             } catch {
               // ignore
             }
-            setReady(true);
-            return;
           }
         }
       } catch {
-        // fall through to local hint
+        // stay signed out
       }
-      if (cancelled) return;
-      // UI hint only — server session cookie is authoritative for writes.
-      try {
-        const saved = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-        setProfile(getProfile(saved));
-      } catch {
-        setProfile(null);
-      }
-      setReady(true);
+      if (!cancelled) setReady(true);
     })();
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const setProfileId = useCallback(async (id: ProfileId) => {
-    const next = getProfile(id);
-    if (!next) return;
+  const setProfileId = useCallback(async (id: ProfileId, pin: string) => {
     const res = await fetch("/api/profile", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ profile_id: id }),
+      body: JSON.stringify({ profile_id: id, pin }),
     });
+    const data = (await res.json().catch(() => ({}))) as {
+      profile?: Profile | null;
+      error?: string;
+    };
     if (!res.ok) {
-      throw new Error("Não foi possível definir o perfil");
+      throw new Error(data.error || "Não foi possível entrar");
     }
-    const data = (await res.json()) as { profile: Profile | null };
-    setProfile(data.profile);
+    setProfile(data.profile ?? null);
     try {
       if (data.profile) {
         window.localStorage.setItem(PROFILE_STORAGE_KEY, data.profile.id);
@@ -111,10 +111,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       ready,
       profile,
       profiles: PROFILES,
+      demoPins,
       setProfileId,
       clearProfile,
     }),
-    [ready, profile, setProfileId, clearProfile],
+    [ready, profile, demoPins, setProfileId, clearProfile],
   );
 
   return (

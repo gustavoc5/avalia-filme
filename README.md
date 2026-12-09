@@ -2,13 +2,15 @@
 
 Diário de filmes do grupo (estilo Letterboxd, MVP): buscar no TMDB, notar, resumir e comentar.
 
-Perfil fixo no aparelho (Amanda / Ana Clara / Gustavo) — sem login. Pensado para abrir o link no celular (publish **public**).
+Link **public** no celular: cada pessoa escolhe Amanda / Ana Clara / Gustavo e digita o **PIN** dela (secret `MOVIE_BOX_PROFILE_PINS`).
+
+Formato do secret: `amanda=....;ana-clara=....;gustavo=....`
 
 ## Stack
 
 - Next.js (App Router)
 - Postgres em produção (`cursor-app.json` + `migrations/`); PGlite local
-- Picker de perfil no client (`localStorage`)
+- Sessão por cookie assinada após PIN
 - TMDB via `TMDB_API_KEY`
 
 ## Local

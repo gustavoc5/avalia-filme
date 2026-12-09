@@ -1,0 +1,67 @@
+import { timingSafeEqual } from "node:crypto";
+import type { ProfileId } from "@/lib/profiles";
+import { PROFILES } from "@/lib/profiles";
+
+/** Env format: amanda=....;ana-clara=....;gustavo=.... */
+export function pinsConfigured(): boolean {
+  return (process.env.MOVIE_BOX_PROFILE_PINS?.trim() ?? "") !== "";
+}
+
+function parsePinMap(raw: string): Map<ProfileId, string> {
+  const map = new Map<ProfileId, string>();
+  for (const chunk of raw.split(/[;\n,]+/)) {
+    const part = chunk.trim();
+    if (!part) continue;
+    const eq = part.indexOf("=");
+    if (eq <= 0) continue;
+    const id = part.slice(0, eq).trim();
+    const pin = part.slice(eq + 1).trim();
+    if (
+      (id === "amanda" || id === "ana-clara" || id === "gustavo") &&
+      pin.length > 0
+    ) {
+      map.set(id, pin);
+    }
+  }
+  return map;
+}
+
+function localDevPins(): Map<ProfileId, string> {
+  // Only used when the platform app id is unset (this VM / local).
+  const map = new Map<ProfileId, string>();
+  for (const p of PROFILES) map.set(p.id, "demo");
+  return map;
+}
+
+export function getExpectedPin(profileId: ProfileId): string | null {
+  const fromEnv = process.env.MOVIE_BOX_PROFILE_PINS?.trim() ?? "";
+  if (fromEnv !== "") {
+    return parsePinMap(fromEnv).get(profileId) ?? null;
+  }
+  if (!process.env.CURSOR_APP_ID?.trim()) {
+    return localDevPins().get(profileId) ?? null;
+  }
+  return null;
+}
+
+export function verifyProfilePin(
+  profileId: ProfileId,
+  pin: string,
+): "ok" | "bad_pin" | "pins_unset" {
+  const expected = getExpectedPin(profileId);
+  if (expected == null) return "pins_unset";
+  const a = Buffer.from(pin.normalize("NFKC"));
+  const b = Buffer.from(expected.normalize("NFKC"));
+  if (a.length !== b.length) return "bad_pin";
+  try {
+    return timingSafeEqual(a, b) ? "ok" : "bad_pin";
+  } catch {
+    return "bad_pin";
+  }
+}
+
+export function usingLocalDemoPins(): boolean {
+  return (
+    !pinsConfigured() && !(process.env.CURSOR_APP_ID?.trim())
+  );
+}

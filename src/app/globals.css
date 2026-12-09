@@ -360,6 +360,37 @@ select {
   font-weight: 600;
 }
 
+.profile-picker__btn.is-selected {
+  border-color: var(--amber);
+  background: rgba(232, 165, 75, 0.14);
+}
+
+.profile-gate__form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.profile-gate__form label {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.profile-gate__pin {
+  width: 100%;
+  min-height: 3rem;
+  background: rgba(28, 24, 20, 0.9);
+  border: 1px solid rgba(232, 165, 75, 0.25);
+  color: var(--cream);
+  border-radius: 0.45rem;
+  padding: 0.95rem 1rem;
+  font-size: 1rem;
+}
+
+.profile-gate__pin:focus {
+  outline: 2px solid rgba(232, 165, 75, 0.45);
+  outline-offset: 1px;
+}
+
 .hero {
   position: relative;
   min-height: min(78dvh, 640px);
