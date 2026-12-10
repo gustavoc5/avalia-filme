@@ -4,6 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { StarRating } from "@/components/StarRating";
 import { useProfile } from "@/components/ProfileProvider";
+import {
+  EMOTION_TAGS,
+  REWATCH_OPTIONS,
+  type RewatchWorth,
+} from "@/lib/emotions";
 
 type Props = {
   tmdbId: number;
@@ -13,6 +18,9 @@ type Props = {
   genres?: { id?: number; name: string }[];
   initialRating?: number;
   initialSummary?: string;
+  initialWatchedAt?: string | null;
+  initialRewatchWorth?: RewatchWorth | null;
+  initialEmotionTags?: string[];
 };
 
 export function RateForm({
@@ -23,14 +31,28 @@ export function RateForm({
   genres = [],
   initialRating = 0,
   initialSummary = "",
+  initialWatchedAt = "",
+  initialRewatchWorth = null,
+  initialEmotionTags = [],
 }: Props) {
   const router = useRouter();
   const { profile } = useProfile();
   const [rating, setRating] = useState(initialRating || 3);
   const [summary, setSummary] = useState(initialSummary);
+  const [watchedAt, setWatchedAt] = useState(initialWatchedAt ?? "");
+  const [rewatchWorth, setRewatchWorth] = useState<RewatchWorth | "">(
+    initialRewatchWorth ?? "",
+  );
+  const [emotionTags, setEmotionTags] = useState<string[]>(initialEmotionTags);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+
+  function toggleEmotion(tag: string) {
+    setEmotionTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+    );
+  }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -53,6 +75,9 @@ export function RateForm({
           rating,
           summary,
           genres,
+          watched_at: watchedAt || null,
+          rewatch_worth: rewatchWorth || null,
+          emotion_tags: emotionTags,
         }),
       });
       if (!res.ok) {
@@ -72,6 +97,55 @@ export function RateForm({
       <p className="rate-form__value" aria-live="polite">
         {rating % 1 === 0 ? rating.toFixed(0) : rating.toFixed(1)} de 5
       </p>
+
+      <label htmlFor="watched_at">Quando assistiu</label>
+      <input
+        id="watched_at"
+        type="date"
+        className="rate-form__date"
+        value={watchedAt}
+        onChange={(e) => setWatchedAt(e.target.value)}
+      />
+
+      <fieldset className="rate-form__fieldset">
+        <legend>Vale reassistir?</legend>
+        <div className="rate-form__rewatch" role="group" aria-label="Vale reassistir">
+          {REWATCH_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              className={`rate-chip${rewatchWorth === opt.id ? " is-active" : ""}`}
+              aria-pressed={rewatchWorth === opt.id}
+              onClick={() =>
+                setRewatchWorth((prev) => (prev === opt.id ? "" : opt.id))
+              }
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="rate-form__fieldset">
+        <legend>Emoções</legend>
+        <div className="rate-form__emotions" role="group" aria-label="Tags de emoção">
+          {EMOTION_TAGS.map((tag) => {
+            const on = emotionTags.includes(tag);
+            return (
+              <button
+                key={tag}
+                type="button"
+                className={`rate-chip${on ? " is-active" : ""}`}
+                aria-pressed={on}
+                onClick={() => toggleEmotion(tag)}
+              >
+                {tag}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+
       <label htmlFor="summary">Resumo curto (opcional)</label>
       <textarea
         id="summary"

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { RatingExtras } from "@/components/RatingExtras";
 import { useProfile } from "@/components/ProfileProvider";
 import {
   FEED_PERSON_FILTERS,
@@ -12,9 +13,26 @@ import {
   writeLastSeen,
   type FeedMovieInput,
   type FeedPersonFilter,
+  type FeedRating,
 } from "@/lib/feed";
 import { formatRelativeWhen, starsLabel } from "@/lib/format";
 import { tmdbPosterUrl } from "@/lib/tmdb-shared";
+
+function pickExtrasSource(ratings: FeedRating[]): FeedRating {
+  return (
+    [...ratings]
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      )
+      .find(
+        (r) =>
+          r.watched_at ||
+          r.rewatch_worth ||
+          (r.emotion_tags && r.emotion_tags.length > 0),
+      ) ?? ratings[0]
+  );
+}
 
 type Props = {
   rows: FeedMovieInput[];
@@ -152,6 +170,19 @@ export function Feed({ rows }: Props) {
                       {group.latest_summary}
                     </span>
                   ) : null}
+
+                  {(() => {
+                    const extras = pickExtrasSource(group.ratings);
+                    return (
+                      <RatingExtras
+                        className="feed-item__extras"
+                        watchedAt={extras.watched_at}
+                        rewatchWorth={extras.rewatch_worth}
+                        emotionTags={extras.emotion_tags}
+                        maxTags={3}
+                      />
+                    );
+                  })()}
 
                   {multi ? (
                     <span className="feed-item__when">
