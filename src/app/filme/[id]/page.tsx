@@ -4,6 +4,7 @@ import { MovieActions } from "@/components/MovieActions";
 import { sql } from "@/lib/db";
 import { getMovie } from "@/lib/tmdb";
 import { tmdbBackdropUrl, tmdbPosterUrl, yearFromDate } from "@/lib/tmdb-shared";
+import { serializeWatchedAt } from "@/lib/emotions";
 import type { CommentRow, RatingRow, WishlistRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -89,6 +90,9 @@ export default async function FilmePage({ params }: Props) {
         ratings={ratings.map((row) => ({
           ...row,
           rating: String(row.rating),
+          watched_at: serializeWatchedAt(row.watched_at),
+          rewatch_worth: row.rewatch_worth ?? null,
+          emotion_tags: Array.isArray(row.emotion_tags) ? row.emotion_tags : [],
           created_at: String(row.created_at),
           updated_at: String(row.updated_at),
         }))}

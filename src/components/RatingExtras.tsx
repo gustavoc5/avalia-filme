@@ -1,0 +1,51 @@
+import {
+  formatWatchedAt,
+  rewatchLabel,
+  type RewatchWorth,
+} from "@/lib/emotions";
+
+type Props = {
+  watchedAt?: string | Date | null;
+  rewatchWorth?: RewatchWorth | null;
+  emotionTags?: string[] | null;
+  /** Max emotion chips before "+N". Feed uses a smaller budget. */
+  maxTags?: number;
+  className?: string;
+};
+
+export function RatingExtras({
+  watchedAt,
+  rewatchWorth,
+  emotionTags = [],
+  maxTags = 4,
+  className = "",
+}: Props) {
+  const watched = formatWatchedAt(watchedAt);
+  const rewatch = rewatchLabel(rewatchWorth);
+  const tags = Array.isArray(emotionTags) ? emotionTags : [];
+  const shown = tags.slice(0, maxTags);
+  const more = tags.length - shown.length;
+
+  if (!watched && !rewatch && shown.length === 0) return null;
+
+  return (
+    <div className={`rating-extras${className ? ` ${className}` : ""}`}>
+      {watched ? <span className="rating-extras__meta">{watched}</span> : null}
+      {rewatch ? <span className="rating-extras__meta">{rewatch}</span> : null}
+      {shown.length > 0 ? (
+        <div className="rating-extras__tags">
+          {shown.map((tag) => (
+            <span key={tag} className="rating-extras__tag">
+              {tag}
+            </span>
+          ))}
+          {more > 0 ? (
+            <span className="rating-extras__tag rating-extras__tag--more">
+              +{more}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

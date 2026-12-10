@@ -2,8 +2,10 @@
 
 import { CommentForm } from "@/components/CommentForm";
 import { RateForm } from "@/components/RateForm";
+import { RatingExtras } from "@/components/RatingExtras";
 import { WishlistButton } from "@/components/WishlistButton";
 import { useProfile } from "@/components/ProfileProvider";
+import { serializeWatchedAt, type RewatchWorth } from "@/lib/emotions";
 import { formatWhen, starsLabel } from "@/lib/format";
 import { getProfile } from "@/lib/profiles";
 import type { CommentRow, RatingRow, WishlistRow } from "@/lib/types";
@@ -67,6 +69,11 @@ export function MovieActions({
           genres={genres}
           initialRating={mine ? Number(mine.rating) : 3}
           initialSummary={mine?.summary ?? ""}
+          initialWatchedAt={serializeWatchedAt(mine?.watched_at) ?? ""}
+          initialRewatchWorth={(mine?.rewatch_worth as RewatchWorth | null) ?? null}
+          initialEmotionTags={
+            Array.isArray(mine?.emotion_tags) ? mine.emotion_tags : []
+          }
         />
 
         <h2 style={{ marginTop: "2rem" }}>Notas do grupo</h2>
@@ -84,6 +91,12 @@ export function MovieActions({
                   <span>{starsLabel(row.rating)}</span>
                 </div>
                 {row.summary ? <p>{row.summary}</p> : null}
+                <RatingExtras
+                  watchedAt={row.watched_at}
+                  rewatchWorth={row.rewatch_worth as RewatchWorth | null}
+                  emotionTags={row.emotion_tags}
+                  maxTags={6}
+                />
                 <p className="muted">{formatWhen(row.updated_at)}</p>
               </li>
             ))}
