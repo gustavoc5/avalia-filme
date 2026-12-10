@@ -1,18 +1,26 @@
 import type { Metadata } from "next";
-import { Fraunces, Outfit } from "next/font/google";
+import localFont from "next/font/local";
 import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
-const display = Fraunces({
+const display = localFont({
+  src: [
+    { path: "../fonts/fraunces-600.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/fraunces-700.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["600", "700"],
+  display: "swap",
 });
 
-const body = Outfit({
+const body = localFont({
+  src: [
+    { path: "../fonts/outfit-400.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/outfit-500.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/outfit-600.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/outfit-700.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-body",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
