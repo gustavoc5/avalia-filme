@@ -97,17 +97,39 @@ function apiKey(): string {
   return process.env.TMDB_API_KEY?.trim() ?? "";
 }
 
-function normalizeSummary(raw: Record<string, unknown>, sample = false): TmdbMovieSummary {
+function normalizeSummary(
+  raw: Record<string, unknown>,
+  sample = false,
+  mediaType: "movie" | "tv" = "movie",
+): TmdbMovieSummary {
+  const title =
+    mediaType === "tv"
+      ? String(raw.name ?? raw.title ?? "")
+      : String(raw.title ?? raw.name ?? "");
+  const release =
+    mediaType === "tv"
+      ? String(raw.first_air_date ?? raw.release_date ?? "")
+      : String(raw.release_date ?? raw.first_air_date ?? "");
   return {
     id: Number(raw.id),
-    title: String(raw.title ?? ""),
+    title,
     overview: String(raw.overview ?? ""),
     poster_path: (raw.poster_path as string | null) ?? null,
     backdrop_path: (raw.backdrop_path as string | null) ?? null,
-    release_date: String(raw.release_date ?? ""),
+    release_date: release,
     vote_average: Number(raw.vote_average ?? 0),
+    media_type: mediaType,
     sample,
   };
+}
+
+function filterByYear(
+  results: TmdbMovieSummary[],
+  year: string | null | undefined,
+): TmdbMovieSummary[] {
+  const y = (year ?? "").trim();
+  if (!/^\d{4}$/.test(y)) return results;
+  return results.filter((m) => yearFromDate(m.release_date) === y);
 }
 
 function sampleSearch(query: string): TmdbMovieSummary[] {
@@ -121,32 +143,115 @@ function sampleSearch(query: string): TmdbMovieSummary[] {
   }));
 }
 
+export type SearchMoviesOptions = {
+  year?: string | null;
+  /** When true (default), only movies. When false, include TV from multi search. */
+  moviesOnly?: boolean;
+};
+
 export async function searchMovies(
   query: string,
+  options: SearchMoviesOptions = {},
 ): Promise<{ results: TmdbMovieSummary[]; sample: boolean }> {
   const q = query.trim();
   if (!q) return { results: [], sample: false };
 
+  const moviesOnly = options.moviesOnly !== false;
+  const year = (options.year ?? "").trim();
+  const yearOk = /^\d{4}$/.test(year);
+
   const key = apiKey();
   if (!key) {
-    return { results: sampleSearch(q), sample: true };
+    return {
+      results: filterByYear(sampleSearch(q), yearOk ? year : null),
+      sample: true,
+    };
   }
 
-  const url = new URL("https://api.themoviedb.org/3/search/movie");
+  const path = moviesOnly ? "search/movie" : "search/multi";
+  const url = new URL(`https://api.themoviedb.org/3/${path}`);
   url.searchParams.set("api_key", key);
   url.searchParams.set("query", q);
   url.searchParams.set("language", "pt-BR");
   url.searchParams.set("include_adult", "false");
+  if (moviesOnly && yearOk) {
+    url.searchParams.set("primary_release_year", year);
+  }
 
   const res = await fetch(url.toString(), { next: { revalidate: 60 } });
   if (!res.ok) {
-    return { results: sampleSearch(q), sample: true };
+    return {
+      results: filterByYear(sampleSearch(q), yearOk ? year : null),
+      sample: true,
+    };
+  }
+  const data = (await res.json()) as { results?: Record<string, unknown>[] };
+  let results = (data.results ?? [])
+    .map((r) => {
+      const media =
+        typeof r.media_type === "string" ? r.media_type : moviesOnly ? "movie" : "";
+      if (media === "person") return null;
+      if (media === "tv") return normalizeSummary(r, false, "tv");
+      if (media === "movie" || moviesOnly) return normalizeSummary(r, false, "movie");
+      return null;
+    })
+    .filter((r): r is TmdbMovieSummary => r != null);
+
+  if (!moviesOnly && yearOk) {
+    results = filterByYear(results, year);
+  }
+
+  return {
+    results: results.slice(0, 20),
+    sample: false,
+  };
+}
+
+async function fetchMovieList(
+  path: "movie/now_playing" | "movie/popular",
+): Promise<{ results: TmdbMovieSummary[]; sample: boolean }> {
+  const key = apiKey();
+  if (!key) {
+    return {
+      results: SAMPLE_MOVIES.map((m) => ({ ...m, sample: true })),
+      sample: true,
+    };
+  }
+
+  const url = new URL(`https://api.themoviedb.org/3/${path}`);
+  url.searchParams.set("api_key", key);
+  url.searchParams.set("language", "pt-BR");
+  url.searchParams.set("page", "1");
+  url.searchParams.set("region", "BR");
+
+  const res = await fetch(url.toString(), { next: { revalidate: 300 } });
+  if (!res.ok) {
+    return {
+      results: SAMPLE_MOVIES.map((m) => ({ ...m, sample: true })),
+      sample: true,
+    };
   }
   const data = (await res.json()) as { results?: Record<string, unknown>[] };
   return {
-    results: (data.results ?? []).slice(0, 20).map((r) => normalizeSummary(r)),
+    results: (data.results ?? [])
+      .slice(0, 12)
+      .map((r) => normalizeSummary(r, false, "movie")),
     sample: false,
   };
+}
+
+export async function getNowPlaying(): Promise<{
+  results: TmdbMovieSummary[];
+  sample: boolean;
+}> {
+  return fetchMovieList("movie/now_playing");
+}
+
+export async function getPopular(): Promise<{
+  results: TmdbMovieSummary[];
+  sample: boolean;
+}> {
+  return fetchMovieList("movie/popular");
 }
 
 export async function getMovie(
