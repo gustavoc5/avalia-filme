@@ -1,3 +1,8 @@
+export type RatingGenre = {
+  id?: number;
+  name: string;
+};
+
 export type RatingRow = {
   id: number;
   user_sub: string;
@@ -8,6 +13,7 @@ export type RatingRow = {
   release_year: string | null;
   rating: string | number;
   summary: string | null;
+  genres?: RatingGenre[] | null;
   created_at: string | Date;
   updated_at: string | Date;
 };

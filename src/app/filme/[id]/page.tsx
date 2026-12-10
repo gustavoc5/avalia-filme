@@ -17,7 +17,7 @@ export default async function FilmePage({ params }: Props) {
   const id = Number(raw);
   if (!Number.isFinite(id) || id <= 0) notFound();
 
-  const [{ movie, sample }, ratings, comments] = await Promise.all([
+  const [{ movie }, ratings, comments] = await Promise.all([
     getMovie(id),
     sql<RatingRow>(
       `select * from ratings where tmdb_id = $1 order by updated_at desc`,
@@ -72,11 +72,6 @@ export default async function FilmePage({ params }: Props) {
             <p className="movie-hero__overview">
               {movie.overview || "Sem sinopse."}
             </p>
-            {sample ? (
-              <span className="sample-banner">
-                Modo amostra: catálogo local (sem TMDB_API_KEY)
-              </span>
-            ) : null}
           </div>
         </div>
       </section>
@@ -86,6 +81,7 @@ export default async function FilmePage({ params }: Props) {
         title={movie.title}
         posterPath={movie.poster_path}
         releaseYear={year}
+        genres={movie.genres.map((g) => ({ id: g.id, name: g.name }))}
         ratings={ratings.map((row) => ({
           ...row,
           rating: String(row.rating),

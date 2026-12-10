@@ -16,6 +16,7 @@ export function SiteHeader() {
         <Link href="/">Feed</Link>
         <Link href="/buscar">Buscar</Link>
         <Link href="/filmes">Filmes</Link>
+        <Link href="/metricas">Métricas</Link>
       </nav>
       {profile ? (
         <div className="viewer-chip">

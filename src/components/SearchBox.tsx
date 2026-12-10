@@ -11,7 +11,6 @@ import {
 export function SearchBox() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<TmdbMovieSummary[]>([]);
-  const [sample, setSample] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -19,7 +18,6 @@ export function SearchBox() {
     const q = query.trim();
     if (q.length < 2) {
       setResults([]);
-      setSample(false);
       setError("");
       return;
     }
@@ -35,10 +33,8 @@ export function SearchBox() {
           }
           const data = (await res.json()) as {
             results: TmdbMovieSummary[];
-            sample: boolean;
           };
           setResults(data.results);
-          setSample(data.sample);
           setError("");
         } catch {
           setError("Falha de rede na busca.");
@@ -69,13 +65,7 @@ export function SearchBox() {
         spellCheck={false}
         autoFocus
       />
-      <p className="search-panel__hint">
-        {pending
-          ? "Buscando…"
-          : sample
-            ? "Modo amostra: resultados locais (TMDB_API_KEY ausente)"
-            : "Catálogo ao vivo via TMDB"}
-      </p>
+      {pending ? <p className="search-panel__hint">Buscando…</p> : null}
       {error ? <p className="form-error">{error}</p> : null}
       <ul className="search-results">
         {results.map((movie) => {

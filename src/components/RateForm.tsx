@@ -10,6 +10,7 @@ type Props = {
   title: string;
   posterPath: string | null;
   releaseYear: string;
+  genres?: { id?: number; name: string }[];
   initialRating?: number;
   initialSummary?: string;
 };
@@ -19,6 +20,7 @@ export function RateForm({
   title,
   posterPath,
   releaseYear,
+  genres = [],
   initialRating = 0,
   initialSummary = "",
 }: Props) {
@@ -50,6 +52,7 @@ export function RateForm({
           release_year: releaseYear,
           rating,
           summary,
+          genres,
         }),
       });
       if (!res.ok) {

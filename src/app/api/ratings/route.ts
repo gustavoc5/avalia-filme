@@ -1,6 +1,7 @@
 import { assertSameSiteMutation } from "@/lib/csrf";
 import { sql } from "@/lib/db";
 import { profileFromBody } from "@/lib/honor-profile";
+import { normalizeGenres } from "@/lib/metrics";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { RatingRow } from "@/lib/types";
 
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
   const rating = Number(body.rating);
   const summaryRaw = body.summary == null ? "" : String(body.summary).trim();
   const summary = summaryRaw.slice(0, 280) || null;
+  const genres = normalizeGenres(body.genres);
 
   if (!Number.isFinite(tmdbId) || tmdbId <= 0) {
     return Response.json({ error: "filme inválido" }, { status: 400 });
@@ -111,8 +113,8 @@ export async function POST(request: Request) {
 
   const rows = await sql<RatingRow>(
     `insert into ratings (
-       user_sub, user_name, tmdb_id, title, poster_path, release_year, rating, summary, updated_at
-     ) values ($1, $2, $3, $4, $5, $6, $7, $8, now())
+       user_sub, user_name, tmdb_id, title, poster_path, release_year, rating, summary, genres, updated_at
+     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, now())
      on conflict (user_sub, tmdb_id) do update set
        user_name = excluded.user_name,
        title = excluded.title,
@@ -120,6 +122,10 @@ export async function POST(request: Request) {
        release_year = excluded.release_year,
        rating = excluded.rating,
        summary = excluded.summary,
+       genres = case
+         when jsonb_array_length(excluded.genres) > 0 then excluded.genres
+         else ratings.genres
+       end,
        updated_at = now()
      returning *`,
     [
@@ -131,6 +137,7 @@ export async function POST(request: Request) {
       releaseYear,
       rating,
       summary,
+      JSON.stringify(genres),
     ],
   );
 

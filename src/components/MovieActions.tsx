@@ -11,6 +11,7 @@ type Props = {
   title: string;
   posterPath: string | null;
   releaseYear: string;
+  genres?: { id?: number; name: string }[];
   ratings: RatingRow[];
   comments: CommentRow[];
 };
@@ -20,6 +21,7 @@ export function MovieActions({
   title,
   posterPath,
   releaseYear,
+  genres = [],
   ratings,
   comments,
 }: Props) {
@@ -37,6 +39,7 @@ export function MovieActions({
           title={title}
           posterPath={posterPath}
           releaseYear={releaseYear}
+          genres={genres}
           initialRating={mine ? Number(mine.rating) : 3}
           initialSummary={mine?.summary ?? ""}
         />

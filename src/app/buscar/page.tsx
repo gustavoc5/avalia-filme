@@ -6,10 +6,7 @@ export default function BuscarPage() {
       <div className="section__head">
         <div>
           <h1>Buscar</h1>
-          <p>
-            Digite o nome do filme. Com TMDB configurado usa o catálogo ao vivo;
-            sem chave, o app fica em modo amostra.
-          </p>
+          <p>Encontre um filme e registre sua nota.</p>
         </div>
       </div>
       <SearchBox />
