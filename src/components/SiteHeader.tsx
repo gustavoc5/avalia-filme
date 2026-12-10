@@ -15,6 +15,7 @@ export function SiteHeader() {
       <nav className="site-nav" aria-label="Principal">
         <Link href="/">Feed</Link>
         <Link href="/buscar">Buscar</Link>
+        <Link href="/quero-assistir">Quero assistir</Link>
         <Link href="/filmes">Filmes</Link>
         <Link href="/metricas">Métricas</Link>
       </nav>

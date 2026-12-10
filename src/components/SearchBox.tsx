@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
+import { WishlistButton } from "@/components/WishlistButton";
 import {
   tmdbPosterUrl,
   yearFromDate,
@@ -72,7 +73,7 @@ export function SearchBox() {
           const poster = tmdbPosterUrl(movie.poster_path, "w342");
           const year = yearFromDate(movie.release_date);
           return (
-            <li key={movie.id}>
+            <li key={movie.id} className="search-result-row">
               <Link href={`/filme/${movie.id}`} className="search-result">
                 <span className="search-result__poster">
                   {poster ? (
@@ -87,6 +88,12 @@ export function SearchBox() {
                   <span>{year || "Ano —"}</span>
                 </span>
               </Link>
+              <WishlistButton
+                compact
+                tmdbId={movie.id}
+                title={movie.title}
+                posterPath={movie.poster_path}
+              />
             </li>
           );
         })}

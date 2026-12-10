@@ -36,3 +36,12 @@ export type FilmGroupRow = {
   avg_rating: string | number;
   last_rated_at: string | Date;
 };
+
+export type WishlistRow = {
+  id: number;
+  profile_id: string;
+  tmdb_id: number;
+  title: string;
+  poster_path: string | null;
+  created_at: string | Date;
+};

@@ -2,9 +2,11 @@
 
 import { CommentForm } from "@/components/CommentForm";
 import { RateForm } from "@/components/RateForm";
+import { WishlistButton } from "@/components/WishlistButton";
 import { useProfile } from "@/components/ProfileProvider";
 import { formatWhen, starsLabel } from "@/lib/format";
-import type { CommentRow, RatingRow } from "@/lib/types";
+import { getProfile } from "@/lib/profiles";
+import type { CommentRow, RatingRow, WishlistRow } from "@/lib/types";
 
 type Props = {
   tmdbId: number;
@@ -14,6 +16,7 @@ type Props = {
   genres?: { id?: number; name: string }[];
   ratings: RatingRow[];
   comments: CommentRow[];
+  wishlist: WishlistRow[];
 };
 
 export function MovieActions({
@@ -24,17 +27,39 @@ export function MovieActions({
   genres = [],
   ratings,
   comments,
+  wishlist,
 }: Props) {
   const { profile } = useProfile();
   const mine = profile
     ? ratings.find((r) => r.user_sub === profile.id)
     : undefined;
+  const mineWish = profile
+    ? wishlist.some((w) => w.profile_id === profile.id)
+    : false;
 
   return (
     <div className="movie-grid">
       <div className="panel-block">
+        <div className="wishlist-detail">
+          <WishlistButton
+            key={`wish-${profile?.id ?? "none"}`}
+            tmdbId={tmdbId}
+            title={title}
+            posterPath={posterPath}
+            initiallySaved={mineWish}
+          />
+          {wishlist.length > 0 ? (
+            <p className="wishlist-detail__who muted">
+              Na lista:{" "}
+              {wishlist
+                .map((w) => getProfile(w.profile_id)?.name ?? w.profile_id)
+                .join(", ")}
+            </p>
+          ) : null}
+        </div>
+
         <RateForm
-          key={profile?.id ?? "none"}
+          key={`rate-${profile?.id ?? "none"}`}
           tmdbId={tmdbId}
           title={title}
           posterPath={posterPath}

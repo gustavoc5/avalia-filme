@@ -4,7 +4,7 @@ import { MovieActions } from "@/components/MovieActions";
 import { sql } from "@/lib/db";
 import { getMovie } from "@/lib/tmdb";
 import { tmdbBackdropUrl, tmdbPosterUrl, yearFromDate } from "@/lib/tmdb-shared";
-import type { CommentRow, RatingRow } from "@/lib/types";
+import type { CommentRow, RatingRow, WishlistRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ export default async function FilmePage({ params }: Props) {
   const id = Number(raw);
   if (!Number.isFinite(id) || id <= 0) notFound();
 
-  const [{ movie }, ratings, comments] = await Promise.all([
+  const [{ movie }, ratings, comments, wishlist] = await Promise.all([
     getMovie(id),
     sql<RatingRow>(
       `select * from ratings where tmdb_id = $1 order by updated_at desc`,
@@ -25,6 +25,10 @@ export default async function FilmePage({ params }: Props) {
     ),
     sql<CommentRow>(
       `select * from comments where tmdb_id = $1 order by created_at asc limit 100`,
+      [id],
+    ),
+    sql<WishlistRow>(
+      `select * from wishlist where tmdb_id = $1 order by created_at asc`,
       [id],
     ),
   ]);
@@ -89,6 +93,10 @@ export default async function FilmePage({ params }: Props) {
           updated_at: String(row.updated_at),
         }))}
         comments={comments.map((row) => ({
+          ...row,
+          created_at: String(row.created_at),
+        }))}
+        wishlist={wishlist.map((row) => ({
           ...row,
           created_at: String(row.created_at),
         }))}
