@@ -47,29 +47,7 @@ body {
   font-family: var(--font-body), "Segoe UI", sans-serif;
   font-size: 1rem;
   line-height: 1.5;
-  padding-bottom: 0;
-}
-
-.app-main {
-  width: 100%;
-  min-width: 0;
-}
-
-/* Mobile: leave room for fixed bottom nav */
-@media (max-width: 639px) {
-  .app-main {
-    padding-bottom: calc(4.35rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  .site-nav {
-    display: none;
-  }
-
-  .site-header {
-    grid-template-areas: "brand viewer";
-    grid-template-columns: 1fr auto;
-    row-gap: 0;
-  }
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 a {
@@ -1027,52 +1005,7 @@ a.btn-secondary {
   width: auto;
 }
 
-.bottom-nav {
-  display: none;
-}
-
 @media (max-width: 639px) {
-  .bottom-nav {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 30;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.1rem;
-    padding:
-      0.35rem 0.3rem
-      calc(0.35rem + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid rgba(243, 235, 224, 0.1);
-    background: rgba(12, 11, 10, 0.92);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-  }
-
-  .bottom-nav__link {
-    display: grid;
-    place-items: center;
-    min-height: 2.75rem;
-    padding: 0.2rem 0.15rem;
-    border-radius: 0.55rem;
-    color: var(--muted);
-    font-size: 0.72rem;
-    letter-spacing: 0.01em;
-    text-align: center;
-    transition: color 0.15s ease, background 0.15s ease;
-  }
-
-  .bottom-nav__link.is-active {
-    color: var(--amber);
-    background: rgba(232, 165, 75, 0.12);
-    font-weight: 600;
-  }
-
-  .bottom-nav__label {
-    line-height: 1.15;
-  }
-
   .feed-list {
     gap: 1.05rem;
   }
@@ -1584,18 +1517,6 @@ a.btn-secondary {
   .site-nav,
   .viewer-chip {
     grid-area: auto;
-  }
-
-  .site-nav {
-    display: flex;
-  }
-
-  .bottom-nav {
-    display: none !important;
-  }
-
-  .app-main {
-    padding-bottom: 0;
   }
 
   .brand-mark__name {
