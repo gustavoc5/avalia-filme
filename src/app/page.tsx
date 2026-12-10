@@ -30,6 +30,24 @@ export default async function HomePage() {
   return (
     <main>
       <section className="hero" aria-label="Movie Box">
+        <div className="hero__media" aria-hidden>
+          <picture>
+            <source
+              media="(min-width: 768px)"
+              srcSet="/assets/feed-hero-desktop.jpg"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className="hero__photo"
+              src="/assets/feed-hero-mobile.jpg"
+              alt=""
+              width={1333}
+              height={750}
+              decoding="async"
+              fetchPriority="high"
+            />
+          </picture>
+        </div>
         <div className="hero__backdrop" aria-hidden />
         <div className="hero__veil" aria-hidden />
         <div className="hero__content">

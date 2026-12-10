@@ -17,8 +17,7 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const q = searchParams.get("q") ?? "";
-  const year = searchParams.get("year") ?? "";
-  const { results, sample } = await searchMovies(q, { year });
+  const { results, sample } = await searchMovies(q);
 
   return Response.json(
     { results, sample },

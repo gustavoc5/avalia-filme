@@ -1,7 +1,6 @@
-import {
-  type TmdbMovieDetail,
-  type TmdbMovieSummary,
-  yearFromDate,
+import type {
+  TmdbMovieDetail,
+  TmdbMovieSummary,
 } from "@/lib/tmdb-shared";
 
 export type { TmdbMovieDetail, TmdbMovieSummary };
@@ -123,15 +122,6 @@ function normalizeSummary(
   };
 }
 
-function filterByYear(
-  results: TmdbMovieSummary[],
-  year: string | null | undefined,
-): TmdbMovieSummary[] {
-  const y = (year ?? "").trim();
-  if (!/^\d{4}$/.test(y)) return results;
-  return results.filter((m) => yearFromDate(m.release_date) === y);
-}
-
 function sampleSearch(query: string): TmdbMovieSummary[] {
   const q = query.trim().toLowerCase();
   const filtered = SAMPLE_MOVIES.filter((m) =>
@@ -143,25 +133,17 @@ function sampleSearch(query: string): TmdbMovieSummary[] {
   }));
 }
 
-export type SearchMoviesOptions = {
-  year?: string | null;
-};
-
 /** Always searches movies only (`/search/movie`). */
 export async function searchMovies(
   query: string,
-  options: SearchMoviesOptions = {},
 ): Promise<{ results: TmdbMovieSummary[]; sample: boolean }> {
   const q = query.trim();
   if (!q) return { results: [], sample: false };
 
-  const year = (options.year ?? "").trim();
-  const yearOk = /^\d{4}$/.test(year);
-
   const key = apiKey();
   if (!key) {
     return {
-      results: filterByYear(sampleSearch(q), yearOk ? year : null),
+      results: sampleSearch(q),
       sample: true,
     };
   }
@@ -171,14 +153,11 @@ export async function searchMovies(
   url.searchParams.set("query", q);
   url.searchParams.set("language", "pt-BR");
   url.searchParams.set("include_adult", "false");
-  if (yearOk) {
-    url.searchParams.set("primary_release_year", year);
-  }
 
   const res = await fetch(url.toString(), { next: { revalidate: 60 } });
   if (!res.ok) {
     return {
-      results: filterByYear(sampleSearch(q), yearOk ? year : null),
+      results: sampleSearch(q),
       sample: true,
     };
   }
@@ -273,4 +252,4 @@ export async function getMovie(
   };
 }
 
-export { yearFromDate as tmdbYear };
+export { yearFromDate as tmdbYear } from "@/lib/tmdb-shared";
