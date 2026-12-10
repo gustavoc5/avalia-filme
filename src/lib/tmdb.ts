@@ -145,10 +145,9 @@ function sampleSearch(query: string): TmdbMovieSummary[] {
 
 export type SearchMoviesOptions = {
   year?: string | null;
-  /** When true (default), only movies. When false, include TV from multi search. */
-  moviesOnly?: boolean;
 };
 
+/** Always searches movies only (`/search/movie`). */
 export async function searchMovies(
   query: string,
   options: SearchMoviesOptions = {},
@@ -156,7 +155,6 @@ export async function searchMovies(
   const q = query.trim();
   if (!q) return { results: [], sample: false };
 
-  const moviesOnly = options.moviesOnly !== false;
   const year = (options.year ?? "").trim();
   const yearOk = /^\d{4}$/.test(year);
 
@@ -168,13 +166,12 @@ export async function searchMovies(
     };
   }
 
-  const path = moviesOnly ? "search/movie" : "search/multi";
-  const url = new URL(`https://api.themoviedb.org/3/${path}`);
+  const url = new URL("https://api.themoviedb.org/3/search/movie");
   url.searchParams.set("api_key", key);
   url.searchParams.set("query", q);
   url.searchParams.set("language", "pt-BR");
   url.searchParams.set("include_adult", "false");
-  if (moviesOnly && yearOk) {
+  if (yearOk) {
     url.searchParams.set("primary_release_year", year);
   }
 
@@ -186,20 +183,9 @@ export async function searchMovies(
     };
   }
   const data = (await res.json()) as { results?: Record<string, unknown>[] };
-  let results = (data.results ?? [])
-    .map((r) => {
-      const media =
-        typeof r.media_type === "string" ? r.media_type : moviesOnly ? "movie" : "";
-      if (media === "person") return null;
-      if (media === "tv") return normalizeSummary(r, false, "tv");
-      if (media === "movie" || moviesOnly) return normalizeSummary(r, false, "movie");
-      return null;
-    })
-    .filter((r): r is TmdbMovieSummary => r != null);
-
-  if (!moviesOnly && yearOk) {
-    results = filterByYear(results, year);
-  }
+  const results = (data.results ?? [])
+    .map((r) => normalizeSummary(r, false, "movie"))
+    .filter((r) => Number.isFinite(r.id) && r.id > 0);
 
   return {
     results: results.slice(0, 20),

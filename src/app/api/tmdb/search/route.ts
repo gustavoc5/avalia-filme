@@ -18,10 +18,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const q = searchParams.get("q") ?? "";
   const year = searchParams.get("year") ?? "";
-  const moviesOnlyRaw = searchParams.get("movies_only");
-  const moviesOnly =
-    moviesOnlyRaw == null ? true : moviesOnlyRaw !== "0" && moviesOnlyRaw !== "false";
-  const { results, sample } = await searchMovies(q, { year, moviesOnly });
+  const { results, sample } = await searchMovies(q, { year });
 
   return Response.json(
     { results, sample },

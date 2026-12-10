@@ -61,42 +61,28 @@ function MovieRow({
 }) {
   const poster = tmdbPosterUrl(movie.poster_path, "w342");
   const year = yearFromDate(movie.release_date);
-  const isTv = movie.media_type === "tv";
-
-  const meta = (
-    <>
-      <span className="search-result__poster">
-        {poster ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={poster} alt="" width={68} height={102} />
-        ) : (
-          <span className="poster-fallback">sem arte</span>
-        )}
-      </span>
-      <span className="search-result__meta">
-        <strong>{movie.title}</strong>
-        <span>
-          {year || "Ano —"}
-          {isTv ? " · Série (só listagem)" : ""}
-        </span>
-      </span>
-    </>
-  );
 
   return (
     <li className="search-result-row">
-      {isTv ? (
-        <div className="search-result search-result--static">{meta}</div>
-      ) : (
-        <Link
-          href={`/filme/${movie.id}`}
-          className="search-result"
-          onClick={onOpen}
-        >
-          {meta}
-        </Link>
-      )}
-      {isTv ? null : <ResultActions movie={movie} onOpen={onOpen} />}
+      <Link
+        href={`/filme/${movie.id}`}
+        className="search-result"
+        onClick={onOpen}
+      >
+        <span className="search-result__poster">
+          {poster ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={poster} alt="" width={68} height={102} draggable={false} />
+          ) : (
+            <span className="poster-fallback">sem arte</span>
+          )}
+        </span>
+        <span className="search-result__meta">
+          <strong>{movie.title}</strong>
+          <span>{year || "Ano —"}</span>
+        </span>
+      </Link>
+      <ResultActions movie={movie} onOpen={onOpen} />
     </li>
   );
 }
@@ -129,7 +115,13 @@ function HistoryRail({
                 <span className="search-rail__poster">
                   {poster ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={poster} alt="" width={92} height={138} />
+                    <img
+                      src={poster}
+                      alt=""
+                      width={92}
+                      height={138}
+                      draggable={false}
+                    />
                   ) : (
                     <span className="poster-fallback">sem arte</span>
                   )}
@@ -178,7 +170,13 @@ function HighlightRail({
                   <span className="search-rail__poster">
                     {poster ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={poster} alt="" width={92} height={138} />
+                      <img
+                        src={poster}
+                        alt=""
+                        width={92}
+                        height={138}
+                        draggable={false}
+                      />
                     ) : (
                       <span className="poster-fallback">sem arte</span>
                     )}
@@ -213,7 +211,6 @@ function HighlightRail({
 export function SearchBox() {
   const [query, setQuery] = useState("");
   const [year, setYear] = useState("");
-  const [moviesOnly, setMoviesOnly] = useState(true);
   const [results, setResults] = useState<TmdbMovieSummary[]>([]);
   const [history, setHistory] = useState<SearchHistoryItem[]>([]);
   const [highlights, setHighlights] = useState<HighlightState>({
@@ -268,7 +265,6 @@ export function SearchBox() {
           if (/^\d{4}$/.test(year.trim())) {
             params.set("year", year.trim());
           }
-          params.set("movies_only", moviesOnly ? "1" : "0");
           const res = await fetch(`/api/tmdb/search?${params.toString()}`);
           if (!res.ok) {
             setError("Não foi possível buscar agora.");
@@ -288,7 +284,7 @@ export function SearchBox() {
     }, 280);
 
     return () => window.clearTimeout(handle);
-  }, [query, year, moviesOnly]);
+  }, [query, year]);
 
   const showIdle = query.trim().length < 2;
 
@@ -335,14 +331,6 @@ export function SearchBox() {
             autoComplete="off"
           />
         </label>
-        <label className="search-filters__check">
-          <input
-            type="checkbox"
-            checked={moviesOnly}
-            onChange={(e) => setMoviesOnly(e.target.checked)}
-          />
-          <span>Só filmes</span>
-        </label>
       </div>
 
       {pending ? <p className="search-panel__hint">Buscando…</p> : null}
@@ -352,7 +340,7 @@ export function SearchBox() {
         <ul className="search-results">
           {results.map((movie) => (
             <MovieRow
-              key={`${movie.media_type ?? "movie"}-${movie.id}`}
+              key={movie.id}
               movie={movie}
               onOpen={() => remember(movie)}
             />
