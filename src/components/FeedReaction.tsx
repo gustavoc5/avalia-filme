@@ -16,9 +16,16 @@ type Props = {
   ratingId: number;
   ownerSub: string;
   initial: LikeState | null;
+  /** Optional name of whose rating this reacts to (multi-score cards). */
+  targetName?: string | null;
 };
 
-export function FeedReaction({ ratingId, ownerSub, initial }: Props) {
+export function FeedReaction({
+  ratingId,
+  ownerSub,
+  initial,
+  targetName = null,
+}: Props) {
   const { ready, profile } = useProfile();
   const [state, setState] = useState<LikeState>(
     initial ?? { rating_id: ratingId, count: 0, my_reaction: null, by: [] },
@@ -26,6 +33,10 @@ export function FeedReaction({ ratingId, ownerSub, initial }: Props) {
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
+  const who =
+    targetName?.trim() ||
+    getProfile(ownerSub)?.name ||
+    null;
 
   if (profile?.id === ownerSub) {
     if (state.count === 0) return null;
@@ -104,6 +115,12 @@ export function FeedReaction({ ratingId, ownerSub, initial }: Props) {
   const active = state.my_reaction;
   const activeMeta = REACTIONS.find((r) => r.id === active);
 
+  const buttonLabel = activeMeta
+    ? `${activeMeta.short} ${activeMeta.label}`
+    : who
+      ? `Reagir · ${who}`
+      : "Reagir";
+
   return (
     <div className="feed-react">
       <div className="feed-react__row">
@@ -112,6 +129,15 @@ export function FeedReaction({ ratingId, ownerSub, initial }: Props) {
           className={`feed-react__btn${active ? " is-active" : ""}`}
           disabled={!ready || pending}
           aria-pressed={Boolean(active)}
+          aria-label={
+            who
+              ? activeMeta
+                ? `${activeMeta.label} na nota de ${who}`
+                : `Reagir à nota de ${who}`
+              : activeMeta
+                ? activeMeta.label
+                : "Reagir"
+          }
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -122,7 +148,7 @@ export function FeedReaction({ ratingId, ownerSub, initial }: Props) {
             setOpen((v) => !v);
           }}
         >
-          {activeMeta ? `${activeMeta.short} ${activeMeta.label}` : "Reagir"}
+          {buttonLabel}
         </button>
         {state.count > 0 ? (
           <span className="feed-react__count">

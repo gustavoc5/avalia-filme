@@ -163,6 +163,21 @@ export function filterFeedGroups(
     );
 }
 
+/** Flat feed: one card per rating, newest first. */
+export function filterFeedItems(
+  rows: FeedMovieInput[],
+  person: FeedPersonFilter,
+): FeedMovieInput[] {
+  const filtered =
+    person === "todos"
+      ? rows
+      : rows.filter((r) => r.user_sub === person);
+  return [...filtered].sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+  );
+}
+
 export function isFeedItemNew(
   group: FeedMovieGroup,
   lastSeenMs: number | null,
@@ -173,6 +188,16 @@ export function isFeedItemNew(
     if (viewerSub && r.user_sub === viewerSub) return false;
     return new Date(r.created_at).getTime() > lastSeenMs;
   });
+}
+
+export function isFeedRatingNew(
+  item: FeedMovieInput,
+  lastSeenMs: number | null,
+  viewerSub: string | null,
+): boolean {
+  if (lastSeenMs == null) return false;
+  if (viewerSub && item.user_sub === viewerSub) return false;
+  return new Date(item.created_at).getTime() > lastSeenMs;
 }
 
 export function readLastSeen(profileId: string | null): number | null {
