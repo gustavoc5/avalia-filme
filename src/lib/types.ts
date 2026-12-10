@@ -38,6 +38,20 @@ export type FilmGroupRow = {
   rating_count: string | number;
   avg_rating: string | number;
   last_rated_at: string | Date;
+  /** Profile ids (user_sub) who rated this film */
+  raters?: string[] | null;
+};
+
+export type FilmListItem = {
+  tmdb_id: number;
+  title: string;
+  poster_path: string | null;
+  release_year: string | null;
+  rating_count: number;
+  avg_rating: number;
+  last_rated_at: string;
+  raters: string[];
+  wishlist_by: string[];
 };
 
 export type WishlistRow = {
