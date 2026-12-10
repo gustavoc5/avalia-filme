@@ -191,3 +191,96 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export async function DELETE(request: Request) {
+  const blocked = assertSameSiteMutation(request);
+  if (blocked) return blocked;
+
+  const limited = await rateLimit(
+    clientKey(request, "ratings-delete"),
+    20,
+    60_000,
+  );
+  if (!limited.ok) {
+    return Response.json(
+      { error: "muitas tentativas; espere um pouco" },
+      {
+        status: 429,
+        headers: { "retry-after": String(limited.retryAfterSec) },
+      },
+    );
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return Response.json({ error: "JSON inválido" }, { status: 400 });
+  }
+
+  const profile = profileFromBody(body);
+  if (!profile) {
+    return Response.json(
+      { error: "escolha quem você é" },
+      { status: 401 },
+    );
+  }
+
+  const ratingIdRaw = body.rating_id;
+  const tmdbIdRaw = body.tmdb_id;
+  const ratingId =
+    ratingIdRaw == null || ratingIdRaw === ""
+      ? null
+      : Number(ratingIdRaw);
+  const tmdbId =
+    tmdbIdRaw == null || tmdbIdRaw === "" ? null : Number(tmdbIdRaw);
+
+  if (ratingId != null) {
+    if (!Number.isFinite(ratingId) || ratingId <= 0) {
+      return Response.json({ error: "nota inválida" }, { status: 400 });
+    }
+    const rows = await sql<RatingRow>(
+      `delete from ratings
+       where id = $1 and user_sub = $2
+       returning *`,
+      [ratingId, profile.id],
+    );
+    if (!rows[0]) {
+      return Response.json(
+        { error: "nota não encontrada ou não é sua" },
+        { status: 404 },
+      );
+    }
+    return Response.json(
+      { removed: rows[0] },
+      { headers: { "cache-control": "private, no-store" } },
+    );
+  }
+
+  if (tmdbId != null) {
+    if (!Number.isFinite(tmdbId) || tmdbId <= 0) {
+      return Response.json({ error: "filme inválido" }, { status: 400 });
+    }
+    const rows = await sql<RatingRow>(
+      `delete from ratings
+       where tmdb_id = $1 and user_sub = $2
+       returning *`,
+      [tmdbId, profile.id],
+    );
+    if (!rows[0]) {
+      return Response.json(
+        { error: "nota não encontrada ou não é sua" },
+        { status: 404 },
+      );
+    }
+    return Response.json(
+      { removed: rows[0] },
+      { headers: { "cache-control": "private, no-store" } },
+    );
+  }
+
+  return Response.json(
+    { error: "informe rating_id ou tmdb_id" },
+    { status: 400 },
+  );
+}

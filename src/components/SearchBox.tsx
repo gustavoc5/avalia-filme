@@ -210,7 +210,6 @@ function HighlightRail({
 
 export function SearchBox() {
   const [query, setQuery] = useState("");
-  const [year, setYear] = useState("");
   const [results, setResults] = useState<TmdbMovieSummary[]>([]);
   const [history, setHistory] = useState<SearchHistoryItem[]>([]);
   const [highlights, setHighlights] = useState<HighlightState>({
@@ -262,9 +261,6 @@ export function SearchBox() {
       startTransition(async () => {
         try {
           const params = new URLSearchParams({ q });
-          if (/^\d{4}$/.test(year.trim())) {
-            params.set("year", year.trim());
-          }
           const res = await fetch(`/api/tmdb/search?${params.toString()}`);
           if (!res.ok) {
             setError("Não foi possível buscar agora.");
@@ -284,7 +280,7 @@ export function SearchBox() {
     }, 280);
 
     return () => window.clearTimeout(handle);
-  }, [query, year]);
+  }, [query]);
 
   const showIdle = query.trim().length < 2;
 
@@ -313,25 +309,6 @@ export function SearchBox() {
         spellCheck={false}
         autoFocus
       />
-
-      <div className="search-filters">
-        <label className="search-filters__year" htmlFor="search-year">
-          <span>Ano</span>
-          <input
-            id="search-year"
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            maxLength={4}
-            placeholder="ex. 2019"
-            value={year}
-            onChange={(e) =>
-              setYear(e.target.value.replace(/\D/g, "").slice(0, 4))
-            }
-            autoComplete="off"
-          />
-        </label>
-      </div>
 
       {pending ? <p className="search-panel__hint">Buscando…</p> : null}
       {error ? <p className="form-error">{error}</p> : null}
