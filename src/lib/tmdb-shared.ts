@@ -6,6 +6,8 @@ export type TmdbMovieSummary = {
   backdrop_path: string | null;
   release_date: string;
   vote_average: number;
+  /** Present when search can mix movies and TV. */
+  media_type?: "movie" | "tv";
   sample?: boolean;
 };
 

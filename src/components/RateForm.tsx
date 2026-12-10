@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { StarRating } from "@/components/StarRating";
 import { useProfile } from "@/components/ProfileProvider";
 import {
@@ -9,6 +9,7 @@ import {
   REWATCH_OPTIONS,
   type RewatchWorth,
 } from "@/lib/emotions";
+import { pushSearchHistory } from "@/lib/search-history";
 
 type Props = {
   tmdbId: number;
@@ -47,6 +48,16 @@ export function RateForm({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.hash !== "#avaliar") return;
+    const el = document.getElementById("avaliar");
+    if (!el) return;
+    window.requestAnimationFrame(() => {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, []);
 
   function toggleEmotion(tag: string) {
     setEmotionTags((prev) =>
@@ -90,13 +101,19 @@ export function RateForm({
         );
         return;
       }
+      pushSearchHistory({
+        id: tmdbId,
+        title,
+        poster_path: posterPath,
+        release_date: releaseYear ? `${releaseYear}-01-01` : "",
+      });
       setMessage("Nota salva.");
       router.refresh();
     });
   }
 
   return (
-    <form className="rate-form" onSubmit={onSubmit}>
+    <form id="avaliar" className="rate-form" onSubmit={onSubmit}>
       <h2>Sua nota{profile ? ` · ${profile.name}` : ""}</h2>
       <StarRating value={rating} onChange={setRating} />
       <p className="rate-form__value" aria-live="polite">
