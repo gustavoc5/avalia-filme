@@ -18,7 +18,8 @@ import {
 import { formatRelativeWhen, starsLabel } from "@/lib/format";
 import { tmdbPosterUrl } from "@/lib/tmdb-shared";
 
-function pickExtrasSource(ratings: FeedRating[]): FeedRating {
+function pickExtrasSource(ratings: FeedRating[]): FeedRating | null {
+  if (ratings.length === 0) return null;
   return (
     [...ratings]
       .sort(
@@ -173,6 +174,7 @@ export function Feed({ rows }: Props) {
 
                   {(() => {
                     const extras = pickExtrasSource(group.ratings);
+                    if (!extras) return null;
                     return (
                       <RatingExtras
                         className="feed-item__extras"

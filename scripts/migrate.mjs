@@ -15,6 +15,7 @@ const client = new pg.Client({
 await client.connect();
 try {
   await client.query("set lock_timeout = '60s'");
+  await client.query("set client_encoding to 'UTF8'");
   await client.query("select pg_advisory_lock(7272741)");
   await client.query(
     "create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())",
@@ -25,12 +26,15 @@ try {
   for (const file of files.filter((f) => !done.has(f))) {
     await client.query("begin");
     try {
-      await client.query(await readFile(`migrations/${file}`, "utf8"));
+      const sql = await readFile(`migrations/${file}`, "utf8");
+      await client.query(sql);
       await client.query("insert into schema_migrations (name) values ($1)", [file]);
       await client.query("commit");
       console.log(`migrate: applied ${file}`);
     } catch (error) {
       await client.query("rollback");
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`migrate: failed ${file}: ${message}`);
       throw error;
     }
   }

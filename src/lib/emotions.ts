@@ -1,7 +1,7 @@
 export const REWATCH_OPTIONS = [
   { id: "sim", label: "Sim" },
   { id: "talvez", label: "Talvez" },
-  { id: "não", label: "Não" },
+  { id: "nao", label: "Não" },
 ] as const;
 
 export type RewatchWorth = (typeof REWATCH_OPTIONS)[number]["id"];
@@ -35,7 +35,8 @@ export function isRewatchWorth(value: unknown): value is RewatchWorth {
 export function normalizeRewatchWorth(value: unknown): RewatchWorth | null {
   if (value == null || value === "") return null;
   const raw = String(value).trim().toLowerCase();
-  if (raw === "nao") return "não";
+  // Accept accented UI spelling; store ASCII in DB.
+  if (raw === "não" || raw === "nao") return "nao";
   return isRewatchWorth(raw) ? raw : null;
 }
 
