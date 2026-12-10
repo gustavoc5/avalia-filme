@@ -17,6 +17,8 @@ type Props = {
   posterPath: string | null;
   releaseYear: string;
   genres?: { id?: number; name: string }[];
+  /** When set, form updates the existing own rating via PATCH. */
+  ratingId?: number | null;
   initialRating?: number;
   initialSummary?: string;
   initialWatchedAt?: string | null;
@@ -30,6 +32,7 @@ export function RateForm({
   posterPath,
   releaseYear,
   genres = [],
+  ratingId = null,
   initialRating = 0,
   initialSummary = "",
   initialWatchedAt = "",
@@ -38,6 +41,7 @@ export function RateForm({
 }: Props) {
   const router = useRouter();
   const { profile } = useProfile();
+  const editing = ratingId != null && ratingId > 0;
   const [rating, setRating] = useState(initialRating || 3);
   const [summary, setSummary] = useState(initialSummary);
   const [watchedAt, setWatchedAt] = useState(initialWatchedAt ?? "");
@@ -74,47 +78,74 @@ export function RateForm({
     setError("");
     setMessage("");
     startTransition(async () => {
+      const payload = editing
+        ? {
+            profile_id: profile.id,
+            rating_id: ratingId,
+            tmdb_id: tmdbId,
+            rating,
+            summary,
+            watched_at: watchedAt || null,
+            rewatch_worth: rewatchWorth || null,
+            emotion_tags: emotionTags,
+          }
+        : {
+            profile_id: profile.id,
+            tmdb_id: tmdbId,
+            title,
+            poster_path: posterPath,
+            release_year: releaseYear,
+            rating,
+            summary,
+            genres,
+            watched_at: watchedAt || null,
+            rewatch_worth: rewatchWorth || null,
+            emotion_tags: emotionTags,
+          };
+
       const res = await fetch("/api/ratings", {
-        method: "POST",
+        method: editing ? "PATCH" : "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          profile_id: profile.id,
-          tmdb_id: tmdbId,
-          title,
-          poster_path: posterPath,
-          release_year: releaseYear,
-          rating,
-          summary,
-          genres,
-          watched_at: watchedAt || null,
-          rewatch_worth: rewatchWorth || null,
-          emotion_tags: emotionTags,
-        }),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         setError(
           data.error ||
             (res.status >= 500
-              ? "Falha no servidor ao salvar a nota."
-              : "Não foi possível salvar a nota."),
+              ? editing
+                ? "Falha no servidor ao atualizar a nota."
+                : "Falha no servidor ao salvar a nota."
+              : editing
+                ? "Não foi possível atualizar a nota."
+                : "Não foi possível salvar a nota."),
         );
         return;
       }
-      pushSearchHistory({
-        id: tmdbId,
-        title,
-        poster_path: posterPath,
-        release_date: releaseYear ? `${releaseYear}-01-01` : "",
-      });
-      setMessage("Nota salva.");
+      if (!editing) {
+        pushSearchHistory({
+          id: tmdbId,
+          title,
+          poster_path: posterPath,
+          release_date: releaseYear ? `${releaseYear}-01-01` : "",
+        });
+      }
+      setMessage(editing ? "Nota atualizada." : "Nota salva.");
       router.refresh();
     });
   }
 
   return (
     <form id="avaliar" className="rate-form" onSubmit={onSubmit}>
-      <h2>Sua nota{profile ? ` · ${profile.name}` : ""}</h2>
+      <h2>
+        {editing ? "Editar sua nota" : "Sua nota"}
+        {profile ? ` · ${profile.name}` : ""}
+      </h2>
+      {editing ? (
+        <p className="rate-form__hint muted">
+          Altere estrelas, data, reassistir, emoções ou resumo e salve.
+        </p>
+      ) : null}
       <StarRating value={rating} onChange={setRating} />
       <p className="rate-form__value" aria-live="polite">
         {rating % 1 === 0 ? rating.toFixed(0) : rating.toFixed(1)} de 5
@@ -180,7 +211,13 @@ export function RateForm({
         autoComplete="off"
       />
       <button type="submit" className="btn-primary" disabled={pending || !profile}>
-        {pending ? "Salvando…" : "Salvar nota"}
+        {pending
+          ? editing
+            ? "Atualizando…"
+            : "Salvando…"
+          : editing
+            ? "Atualizar nota"
+            : "Salvar nota"}
       </button>
       {message ? <p className="form-ok">{message}</p> : null}
       {error ? <p className="form-error">{error}</p> : null}

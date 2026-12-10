@@ -192,6 +192,179 @@ export async function POST(request: Request) {
   }
 }
 
+async function updateOwnRating(request: Request) {
+  const blocked = assertSameSiteMutation(request);
+  if (blocked) return blocked;
+
+  const limited = await rateLimit(
+    clientKey(request, "ratings-patch"),
+    20,
+    60_000,
+  );
+  if (!limited.ok) {
+    return Response.json(
+      { error: "muitas tentativas; espere um pouco" },
+      {
+        status: 429,
+        headers: { "retry-after": String(limited.retryAfterSec) },
+      },
+    );
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return Response.json({ error: "JSON inválido" }, { status: 400 });
+  }
+
+  const profile = profileFromBody(body);
+  if (!profile) {
+    return Response.json(
+      { error: "escolha quem você é" },
+      { status: 401 },
+    );
+  }
+
+  const ratingIdRaw = body.rating_id;
+  const tmdbIdRaw = body.tmdb_id;
+  const ratingId =
+    ratingIdRaw == null || ratingIdRaw === "" ? null : Number(ratingIdRaw);
+  const tmdbId =
+    tmdbIdRaw == null || tmdbIdRaw === "" ? null : Number(tmdbIdRaw);
+
+  if (ratingId == null && tmdbId == null) {
+    return Response.json(
+      { error: "informe rating_id ou tmdb_id" },
+      { status: 400 },
+    );
+  }
+  if (ratingId != null && (!Number.isFinite(ratingId) || ratingId <= 0)) {
+    return Response.json({ error: "nota inválida" }, { status: 400 });
+  }
+  if (tmdbId != null && (!Number.isFinite(tmdbId) || tmdbId <= 0)) {
+    return Response.json({ error: "filme inválido" }, { status: 400 });
+  }
+
+  const rating = Number(body.rating);
+  const summaryRaw = body.summary == null ? "" : String(body.summary).trim();
+  const summary = summaryRaw.slice(0, 280) || null;
+  const watchedRaw =
+    body.watched_at == null || body.watched_at === ""
+      ? null
+      : String(body.watched_at).trim().slice(0, 10);
+  const watchedAt =
+    watchedRaw && /^\d{4}-\d{2}-\d{2}$/.test(watchedRaw) ? watchedRaw : null;
+  if (body.watched_at != null && body.watched_at !== "" && !watchedAt) {
+    return Response.json({ error: "data inválida" }, { status: 400 });
+  }
+  const rewatchWorth = normalizeRewatchWorth(body.rewatch_worth);
+  if (
+    body.rewatch_worth != null &&
+    body.rewatch_worth !== "" &&
+    rewatchWorth == null
+  ) {
+    return Response.json({ error: "reassistir inválido" }, { status: 400 });
+  }
+  const emotionTags = normalizeEmotionTags(body.emotion_tags);
+
+  if (!Number.isFinite(rating) || rating < 0.5 || rating > 5) {
+    return Response.json(
+      { error: "nota deve ser entre 0,5 e 5" },
+      { status: 400 },
+    );
+  }
+  if (Math.round(rating * 2) !== rating * 2) {
+    return Response.json(
+      { error: "use meios pontos (ex.: 3,5)" },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const rows =
+      ratingId != null
+        ? await sql<RatingRow>(
+            `update ratings set
+               rating = $1,
+               summary = $2,
+               watched_at = $3::date,
+               rewatch_worth = $4,
+               emotion_tags = $5::text[],
+               user_name = $6,
+               updated_at = now()
+             where id = $7 and user_sub = $8
+             returning *`,
+            [
+              rating,
+              summary,
+              watchedAt,
+              rewatchWorth,
+              emotionTags,
+              profile.name,
+              ratingId,
+              profile.id,
+            ],
+          )
+        : await sql<RatingRow>(
+            `update ratings set
+               rating = $1,
+               summary = $2,
+               watched_at = $3::date,
+               rewatch_worth = $4,
+               emotion_tags = $5::text[],
+               user_name = $6,
+               updated_at = now()
+             where tmdb_id = $7 and user_sub = $8
+             returning *`,
+            [
+              rating,
+              summary,
+              watchedAt,
+              rewatchWorth,
+              emotionTags,
+              profile.name,
+              tmdbId,
+              profile.id,
+            ],
+          );
+
+    if (!rows[0]) {
+      return Response.json(
+        { error: "nota não encontrada ou não é sua" },
+        { status: 404 },
+      );
+    }
+
+    return Response.json(
+      { rating: rows[0] },
+      { headers: { "cache-control": "private, no-store" } },
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("ratings PATCH failed:", message);
+    const missingColumn =
+      /column .* does not exist/i.test(message) ||
+      message.includes("42703");
+    return Response.json(
+      {
+        error: missingColumn
+          ? "banco desatualizado; tente de novo em instantes"
+          : "não foi possível atualizar a nota",
+      },
+      { status: 500 },
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  return updateOwnRating(request);
+}
+
+export async function PUT(request: Request) {
+  return updateOwnRating(request);
+}
+
 export async function DELETE(request: Request) {
   const blocked = assertSameSiteMutation(request);
   if (blocked) return blocked;

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CommentForm } from "@/components/CommentForm";
 import { DeleteRatingButton } from "@/components/DeleteRatingButton";
+import { EditRatingButton } from "@/components/EditRatingButton";
 import { RateForm } from "@/components/RateForm";
 import { RatingExtras } from "@/components/RatingExtras";
 import { WishlistButton } from "@/components/WishlistButton";
@@ -117,11 +118,14 @@ export function MovieActions({
                     <p className="muted compare-card__when">
                       {formatWhen(row.updated_at)}
                     </p>
-                    <DeleteRatingButton
-                      ratingId={row.id}
-                      tmdbId={tmdbId}
-                      ownerSub={row.user_sub}
-                    />
+                    <div className="rating-own-actions">
+                      <EditRatingButton ownerSub={row.user_sub} />
+                      <DeleteRatingButton
+                        ratingId={row.id}
+                        tmdbId={tmdbId}
+                        ownerSub={row.user_sub}
+                      />
+                    </div>
                   </>
                 ) : (
                   <p className="muted compare-card__placeholder">
@@ -193,12 +197,13 @@ export function MovieActions({
 
       <section className="movie-screen__rate panel-block">
         <RateForm
-          key={`rate-${profile?.id ?? "none"}`}
+          key={`rate-${profile?.id ?? "none"}-${mine?.id ?? "new"}`}
           tmdbId={tmdbId}
           title={title}
           posterPath={posterPath}
           releaseYear={releaseYear}
           genres={genres}
+          ratingId={mine?.id ?? null}
           initialRating={mine ? Number(mine.rating) : 3}
           initialSummary={mine?.summary ?? ""}
           initialWatchedAt={serializeWatchedAt(mine?.watched_at) ?? ""}
