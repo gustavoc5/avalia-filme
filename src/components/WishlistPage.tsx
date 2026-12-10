@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { EmptyState } from "@/components/EmptyState";
 import { WishlistButton } from "@/components/WishlistButton";
 import { useProfile } from "@/components/ProfileProvider";
 import { formatWhen } from "@/lib/format";
@@ -154,14 +155,17 @@ export function WishlistPage({ items }: Props) {
       </div>
 
       {filtered.length === 0 ? (
-        <p className="empty-state">
-          Ninguém
-          {person !== "todos"
-            ? ` (${PERSON_FILTERS.find((f) => f.id === person)?.label})`
-            : ""}{" "}
-          na lista ainda.{" "}
-          <Link href="/buscar">Busque um filme</Link> e toque em Quero assistir.
-        </p>
+        <EmptyState
+          title={
+            person === "todos"
+              ? "Lista vazia"
+              : `Nada na lista de ${PERSON_FILTERS.find((f) => f.id === person)?.label}`
+          }
+          actionHref="/buscar"
+          actionLabel="Buscar e salvar"
+        >
+          Toque em Quero assistir na página do filme para montar a fila da noite.
+        </EmptyState>
       ) : (
         <ul className="film-list wishlist-list">
           {filtered.map((row) => {

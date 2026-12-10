@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CommentForm } from "@/components/CommentForm";
 import { DeleteRatingButton } from "@/components/DeleteRatingButton";
 import { EditRatingButton } from "@/components/EditRatingButton";
+import { EmptyState } from "@/components/EmptyState";
 import { RateForm } from "@/components/RateForm";
 import { RatingExtras } from "@/components/RatingExtras";
 import { WishlistButton } from "@/components/WishlistButton";
@@ -80,7 +81,9 @@ export function MovieActions({
         </div>
 
         {ratings.length === 0 ? (
-          <p className="empty-state">Nenhuma nota ainda neste filme.</p>
+          <EmptyState title="Nenhuma nota ainda">
+            Seja o primeiro do grupo a avaliar este filme.
+          </EmptyState>
         ) : (
           <div className="compare-grid">
             {ordered.map(({ profile: p, rating: row }) => (
@@ -164,7 +167,9 @@ export function MovieActions({
       <section className="movie-screen__comments" aria-label="Comentários">
         <h2>Comentários</h2>
         {comments.length === 0 ? (
-          <p className="empty-state">Seja o primeiro a comentar.</p>
+          <EmptyState title="Sem comentários">
+            Deixe uma frase curta sobre o filme abaixo.
+          </EmptyState>
         ) : (
           <ul className="comment-list">
             {comments.map((row) => (
