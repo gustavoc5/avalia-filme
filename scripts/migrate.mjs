@@ -2,10 +2,17 @@ import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
 
 const ADVISORY_KEY = 7272741;
-const LOCK_RETRIES = 12;
+const LOCK_RETRIES = 48; // ~2 minutes of polling
 const LOCK_RETRY_MS = 2_500;
-const DDL_RETRIES = 4;
-const DDL_RETRY_MS = 3_000;
+const DDL_RETRIES = 6;
+const DDL_RETRY_MS = 2_500;
+
+const RATING_EXTRAS_DDL = `
+alter table ratings add column if not exists watched_at date;
+alter table ratings add column if not exists rewatch_worth text;
+alter table ratings add column if not exists emotion_tags text[] not null default '{}'::text[];
+create index if not exists ratings_watched_at_idx on ratings (watched_at desc nulls last);
+`;
 
 const files = (await readdir("migrations").catch(() => []))
   .filter((f) => f.endsWith(".sql"))
@@ -29,20 +36,24 @@ let locked = false;
 try {
   await client.connect();
   await client.query("set client_encoding to 'UTF8'");
-  await client.query("set idle_in_transaction_session_timeout = '120s'");
-  // Don't abort while polling our own mutex; try_advisory_lock below.
+  await client.query("set idle_in_transaction_session_timeout = '180s'");
   await client.query("set lock_timeout = '0'");
   await client.query("set statement_timeout = '0'");
 
   locked = await acquireAdvisoryLock(client);
   if (!locked) {
+    // Never soft-skip with zero DDL: heal the columns ratings needs, then
+    // let the build finish. Full file migrate retries on the next deploy.
     console.warn(
-      "migrate: could not acquire advisory lock (another deploy migrating?). Skipping so the build can finish; next deploy will retry.",
+      "migrate: advisory lock busy after retries; ensuring rating extras DDL without mutex",
+    );
+    await ensureRatingExtras(client);
+    console.warn(
+      "migrate: columns ensured; full schema_migrations retry on next deploy",
     );
     process.exit(0);
   }
 
-  // Once we own the mutex, bound table locks for IF NOT EXISTS DDL.
   await client.query("set lock_timeout = '120s'");
   await client.query("set statement_timeout = '180s'");
 
@@ -55,20 +66,33 @@ try {
       (r) => r.name,
     ),
   );
+  const pending = files.filter((f) => !done.has(f));
+  console.log(
+    pending.length === 0
+      ? "migrate: no pending files"
+      : `migrate: pending ${pending.join(", ")}`,
+  );
 
-  for (const file of files.filter((f) => !done.has(f))) {
+  for (const file of pending) {
     await applyMigrationWithRetries(client, file);
   }
 
+  // Belt-and-suspenders: guarantee rating extras exist even if an older
+  // recorded 005/006 was a no-op or partial soft-skip left drift.
+  await ensureRatingExtras(client);
+
   console.log("migrate: done");
 } catch (error) {
-  if (isLockTimeout(error)) {
-    console.warn(
-      `migrate: lock timeout (55P03) after retries — skipping so Netlify build can succeed. ${errorMessage(error)}`,
-    );
-    process.exit(0);
-  }
   console.error(`migrate: fatal: ${errorMessage(error)}`);
+  // Always attempt column ensure so the next runtime request can succeed.
+  try {
+    await ensureRatingExtras(client);
+    console.warn("migrate: rating extras ensured after failure");
+  } catch (ensureError) {
+    console.error(
+      `migrate: could not ensure rating extras: ${errorMessage(ensureError)}`,
+    );
+  }
   process.exit(1);
 } finally {
   try {
@@ -76,7 +100,7 @@ try {
       await client.query("select pg_advisory_unlock($1)", [ADVISORY_KEY]);
     }
   } catch {
-    // ignore unlock errors on dead connections
+    // ignore
   }
   await client.end().catch(() => undefined);
 }
@@ -91,10 +115,16 @@ function pickConnectionUrl() {
     return { url: "", label: "none" };
   }
   if (isNeonPoolerUrl(pooled)) {
+    const derived = deriveNeonUnpooledUrl(pooled);
+    if (derived && derived !== pooled) {
+      console.warn(
+        "migrate: DATABASE_URL is Neon pooler; derived direct host for DDL (set DATABASE_URL_UNPOOLED to pin this)",
+      );
+      return { url: derived, label: "DATABASE_URL→unpooled(derived)" };
+    }
     console.warn(
-      "migrate: DATABASE_URL looks like a Neon pooler host; set DATABASE_URL_UNPOOLED (direct) for DDL. Continuing with pooled URL in session-safe mode.",
+      "migrate: DATABASE_URL looks pooled and could not derive direct host; DDL may fight the pooler",
     );
-    // Prefer session-mode pooler if the URL allows channel_binding/options; we cannot switch modes via query alone reliably.
     return { url: pooled, label: "DATABASE_URL (pooled)" };
   }
   return { url: pooled, label: "DATABASE_URL" };
@@ -106,6 +136,18 @@ function isNeonPoolerUrl(value) {
     return host.includes("-pooler.") || host.startsWith("pooler.");
   } catch {
     return value.includes("-pooler.");
+  }
+}
+
+/** Neon: ep-xxx-pooler.region → ep-xxx.region for session/DDL. */
+function deriveNeonUnpooledUrl(value) {
+  try {
+    const u = new URL(value);
+    if (!u.hostname.includes("-pooler.")) return value;
+    u.hostname = u.hostname.replace("-pooler.", ".");
+    return u.toString();
+  } catch {
+    return value.replace("-pooler.", ".");
   }
 }
 
@@ -157,6 +199,12 @@ async function applyMigrationWithRetries(client, file) {
   }
 
   throw lastError;
+}
+
+async function ensureRatingExtras(client) {
+  await client.query("set lock_timeout = '120s'");
+  await client.query(RATING_EXTRAS_DDL);
+  console.log("migrate: rating extras columns ensured");
 }
 
 function isLockTimeout(error) {

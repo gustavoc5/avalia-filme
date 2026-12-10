@@ -82,7 +82,12 @@ export function RateForm({
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setError(data.error || "Não foi possível salvar a nota.");
+        setError(
+          data.error ||
+            (res.status >= 500
+              ? "Falha no servidor ao salvar a nota."
+              : "Não foi possível salvar a nota."),
+        );
         return;
       }
       setMessage("Nota salva.");

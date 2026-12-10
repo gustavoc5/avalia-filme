@@ -53,9 +53,12 @@ export function normalizeEmotionTags(value: unknown): EmotionTag[] {
   return out;
 }
 
-export function rewatchLabel(value: RewatchWorth | null | undefined): string | null {
+export function rewatchLabel(
+  value: RewatchWorth | string | null | undefined,
+): string | null {
   if (!value) return null;
-  const found = REWATCH_OPTIONS.find((o) => o.id === value);
+  const id = value === "não" ? "nao" : value;
+  const found = REWATCH_OPTIONS.find((o) => o.id === id);
   return found ? `Reassistir: ${found.label}` : null;
 }
 

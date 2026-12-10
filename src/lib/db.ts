@@ -1,11 +1,13 @@
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
+import { ensureRatingExtrasSchema } from "@/lib/schema-ensure";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 const cache = globalThis as unknown as {
   dbPool?: pg.Pool;
   dbLocal?: Promise<PGlite>;
+  dbPoolReady?: Promise<pg.Pool>;
 };
 
 export async function sql<T = Record<string, unknown>>(
@@ -13,14 +15,27 @@ export async function sql<T = Record<string, unknown>>(
   params: unknown[] = [],
 ): Promise<T[]> {
   if (databaseUrl !== "") {
-    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
-    return (await cache.dbPool.query(text, params)).rows as T[];
+    const pool = await getPool();
+    return (await pool.query(text, params)).rows as T[];
   }
   cache.dbLocal ??= startLocal().catch((error: unknown) => {
     cache.dbLocal = undefined;
     throw error;
   });
   return (await (await cache.dbLocal).query<T>(text, params)).rows;
+}
+
+async function getPool(): Promise<pg.Pool> {
+  cache.dbPoolReady ??= (async () => {
+    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
+    // Heal schema if Netlify migrate soft-skipped / lock-contended.
+    await ensureRatingExtrasSchema(cache.dbPool);
+    return cache.dbPool;
+  })().catch((error: unknown) => {
+    cache.dbPoolReady = undefined;
+    throw error;
+  });
+  return cache.dbPoolReady;
 }
 
 async function startLocal(): Promise<PGlite> {

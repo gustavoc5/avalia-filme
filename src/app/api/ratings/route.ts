@@ -133,45 +133,61 @@ export async function POST(request: Request) {
     );
   }
 
-  const rows = await sql<RatingRow>(
-    `insert into ratings (
-       user_sub, user_name, tmdb_id, title, poster_path, release_year,
-       rating, summary, genres, watched_at, rewatch_worth, emotion_tags, updated_at
-     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::date, $11, $12::text[], now())
-     on conflict (user_sub, tmdb_id) do update set
-       user_name = excluded.user_name,
-       title = excluded.title,
-       poster_path = excluded.poster_path,
-       release_year = excluded.release_year,
-       rating = excluded.rating,
-       summary = excluded.summary,
-       genres = case
-         when jsonb_array_length(excluded.genres) > 0 then excluded.genres
-         else ratings.genres
-       end,
-       watched_at = excluded.watched_at,
-       rewatch_worth = excluded.rewatch_worth,
-       emotion_tags = excluded.emotion_tags,
-       updated_at = now()
-     returning *`,
-    [
-      profile.id,
-      profile.name,
-      tmdbId,
-      title,
-      posterPath,
-      releaseYear,
-      rating,
-      summary,
-      JSON.stringify(genres),
-      watchedAt,
-      rewatchWorth,
-      emotionTags,
-    ],
-  );
+  try {
+    const rows = await sql<RatingRow>(
+      `insert into ratings (
+         user_sub, user_name, tmdb_id, title, poster_path, release_year,
+         rating, summary, genres, watched_at, rewatch_worth, emotion_tags, updated_at
+       ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::date, $11, $12::text[], now())
+       on conflict (user_sub, tmdb_id) do update set
+         user_name = excluded.user_name,
+         title = excluded.title,
+         poster_path = excluded.poster_path,
+         release_year = excluded.release_year,
+         rating = excluded.rating,
+         summary = excluded.summary,
+         genres = case
+           when jsonb_array_length(excluded.genres) > 0 then excluded.genres
+           else ratings.genres
+         end,
+         watched_at = excluded.watched_at,
+         rewatch_worth = excluded.rewatch_worth,
+         emotion_tags = excluded.emotion_tags,
+         updated_at = now()
+       returning *`,
+      [
+        profile.id,
+        profile.name,
+        tmdbId,
+        title,
+        posterPath,
+        releaseYear,
+        rating,
+        summary,
+        JSON.stringify(genres),
+        watchedAt,
+        rewatchWorth,
+        emotionTags,
+      ],
+    );
 
-  return Response.json(
-    { rating: rows[0] },
-    { headers: { "cache-control": "private, no-store" } },
-  );
+    return Response.json(
+      { rating: rows[0] },
+      { headers: { "cache-control": "private, no-store" } },
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("ratings POST failed:", message);
+    const missingColumn =
+      /column .* does not exist/i.test(message) ||
+      message.includes("42703");
+    return Response.json(
+      {
+        error: missingColumn
+          ? "banco desatualizado; tente de novo em instantes"
+          : "não foi possível salvar a nota",
+      },
+      { status: 500 },
+    );
+  }
 }
