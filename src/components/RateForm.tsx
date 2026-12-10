@@ -43,6 +43,7 @@ export function RateForm({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
+          profile_id: profile.id,
           tmdb_id: tmdbId,
           title,
           poster_path: posterPath,

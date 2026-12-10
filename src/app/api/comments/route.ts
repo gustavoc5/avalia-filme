@@ -1,19 +1,12 @@
+import { assertSameSiteMutation } from "@/lib/csrf";
 import { sql } from "@/lib/db";
-import {
-  assertSameSiteMutation,
-  getSessionProfile,
-  isProfile,
-  requireSessionProfile,
-} from "@/lib/profile-session";
+import { profileFromBody } from "@/lib/honor-profile";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { CommentRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const session = requireSessionProfile(request);
-  if (!isProfile(session)) return session;
-
   const limited = await rateLimit(
     clientKey(request, "comments-get"),
     60,
@@ -60,19 +53,19 @@ export async function POST(request: Request) {
     );
   }
 
-  const profile = getSessionProfile(request);
-  if (!profile) {
-    return Response.json(
-      { error: "escolha quem você é" },
-      { status: 401 },
-    );
-  }
-
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     return Response.json({ error: "JSON inválido" }, { status: 400 });
+  }
+
+  const profile = profileFromBody(body);
+  if (!profile) {
+    return Response.json(
+      { error: "escolha quem você é" },
+      { status: 401 },
+    );
   }
 
   const tmdbId = Number(body.tmdb_id);

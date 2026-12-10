@@ -1,19 +1,15 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
 import { formatWhen, starsLabel } from "@/lib/format";
-import { getServerSessionProfile } from "@/lib/server-session";
 import { tmdbPosterUrl } from "@/lib/tmdb-shared";
 import type { RatingRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const session = await getServerSessionProfile();
-  const ratings = session
-    ? await sql<RatingRow>(
-        `select * from ratings order by created_at desc limit 40`,
-      )
-    : [];
+  const ratings = await sql<RatingRow>(
+    `select * from ratings order by created_at desc limit 40`,
+  );
 
   return (
     <main>
@@ -45,9 +41,7 @@ export default async function HomePage() {
           </div>
         </div>
 
-        {!session ? (
-          <p className="empty-state">Entre com seu PIN para ver o feed.</p>
-        ) : ratings.length === 0 ? (
+        {ratings.length === 0 ? (
           <p className="empty-state">
             Ainda não há notas.{" "}
             <Link href="/buscar">Busque um filme</Link> e registre a primeira.

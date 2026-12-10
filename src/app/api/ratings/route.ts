@@ -1,19 +1,12 @@
+import { assertSameSiteMutation } from "@/lib/csrf";
 import { sql } from "@/lib/db";
-import {
-  assertSameSiteMutation,
-  getSessionProfile,
-  isProfile,
-  requireSessionProfile,
-} from "@/lib/profile-session";
+import { profileFromBody } from "@/lib/honor-profile";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { RatingRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const session = requireSessionProfile(request);
-  if (!isProfile(session)) return session;
-
   const limited = await rateLimit(clientKey(request, "ratings-get"), 60, 60_000);
   if (!limited.ok) {
     return Response.json(
@@ -67,14 +60,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const profile = getSessionProfile(request);
-  if (!profile) {
-    return Response.json(
-      { error: "escolha quem você é" },
-      { status: 401 },
-    );
-  }
-
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -82,10 +67,20 @@ export async function POST(request: Request) {
     return Response.json({ error: "JSON inválido" }, { status: 400 });
   }
 
+  const profile = profileFromBody(body);
+  if (!profile) {
+    return Response.json(
+      { error: "escolha quem você é" },
+      { status: 401 },
+    );
+  }
+
   const tmdbId = Number(body.tmdb_id);
-  const title = String(body.title ?? "").trim();
+  const title = String(body.title ?? "").trim().slice(0, 300);
   const posterPath =
-    body.poster_path == null ? null : String(body.poster_path);
+    body.poster_path == null
+      ? null
+      : String(body.poster_path).trim().slice(0, 200);
   const releaseYear =
     body.release_year == null ? null : String(body.release_year).slice(0, 4);
   const rating = Number(body.rating);
@@ -97,6 +92,9 @@ export async function POST(request: Request) {
   }
   if (!title) {
     return Response.json({ error: "título obrigatório" }, { status: 400 });
+  }
+  if (posterPath && !posterPath.startsWith("/")) {
+    return Response.json({ error: "pôster inválido" }, { status: 400 });
   }
   if (!Number.isFinite(rating) || rating < 0.5 || rating > 5) {
     return Response.json(
