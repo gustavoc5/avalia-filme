@@ -18,19 +18,32 @@ export function SiteHeader() {
         <Link href="/quero-assistir">Quero assistir</Link>
         <Link href="/filmes">Filmes</Link>
         <Link href="/metricas">Métricas</Link>
+        {profile ? (
+          <Link href={`/perfil/${profile.id}`}>Meu perfil</Link>
+        ) : (
+          <Link href="/perfil/amanda">Perfis</Link>
+        )}
       </nav>
       {profile ? (
         <div className="viewer-chip">
           <span className="viewer-chip__label">você</span>
-          <button
-            type="button"
-            className="viewer-chip__switch"
-            onClick={clearProfile}
-            title="Trocar de perfil"
-          >
-            <span className="viewer-chip__name">{profile.name}</span>
-            <span className="viewer-chip__action">trocar</span>
-          </button>
+          <div className="viewer-chip__row">
+            <Link
+              href={`/perfil/${profile.id}`}
+              className="viewer-chip__name viewer-chip__name-link"
+              title={`Filmes do ${profile.name}`}
+            >
+              {profile.name}
+            </Link>
+            <button
+              type="button"
+              className="viewer-chip__switch"
+              onClick={clearProfile}
+              title="Trocar de perfil"
+            >
+              <span className="viewer-chip__action">trocar</span>
+            </button>
+          </div>
         </div>
       ) : (
         <p className="viewer-chip viewer-chip--muted">quem é você?</p>

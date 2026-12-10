@@ -1,13 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { CommentForm } from "@/components/CommentForm";
+import { DeleteRatingButton } from "@/components/DeleteRatingButton";
 import { RateForm } from "@/components/RateForm";
 import { RatingExtras } from "@/components/RatingExtras";
 import { WishlistButton } from "@/components/WishlistButton";
 import { useProfile } from "@/components/ProfileProvider";
 import { serializeWatchedAt, type RewatchWorth } from "@/lib/emotions";
 import { formatWhen, starsLabel } from "@/lib/format";
-import { getProfile } from "@/lib/profiles";
+import { getProfile, PROFILES, type ProfileId } from "@/lib/profiles";
 import type { CommentRow, RatingRow, WishlistRow } from "@/lib/types";
 
 type Props = {
@@ -39,72 +41,123 @@ export function MovieActions({
     ? wishlist.some((w) => w.profile_id === profile.id)
     : false;
 
-  return (
-    <div className="movie-grid">
-      <div className="panel-block">
-        <div className="wishlist-detail">
-          <WishlistButton
-            key={`wish-${profile?.id ?? "none"}`}
-            tmdbId={tmdbId}
-            title={title}
-            posterPath={posterPath}
-            initiallySaved={mineWish}
-          />
-          {wishlist.length > 0 ? (
-            <p className="wishlist-detail__who muted">
-              Na lista:{" "}
-              {wishlist
-                .map((w) => getProfile(w.profile_id)?.name ?? w.profile_id)
-                .join(", ")}
-            </p>
-          ) : null}
-        </div>
+  const byProfile = new Map(ratings.map((r) => [r.user_sub, r]));
+  const ordered = PROFILES.map((p) => ({
+    profile: p,
+    rating: byProfile.get(p.id) ?? null,
+  }));
+  const extras = ratings.filter(
+    (r) => !PROFILES.some((p) => p.id === (r.user_sub as ProfileId)),
+  );
 
-        <RateForm
-          key={`rate-${profile?.id ?? "none"}`}
+  return (
+    <div className="movie-screen">
+      <div className="wishlist-detail">
+        <WishlistButton
+          key={`wish-${profile?.id ?? "none"}`}
           tmdbId={tmdbId}
           title={title}
           posterPath={posterPath}
-          releaseYear={releaseYear}
-          genres={genres}
-          initialRating={mine ? Number(mine.rating) : 3}
-          initialSummary={mine?.summary ?? ""}
-          initialWatchedAt={serializeWatchedAt(mine?.watched_at) ?? ""}
-          initialRewatchWorth={(mine?.rewatch_worth as RewatchWorth | null) ?? null}
-          initialEmotionTags={
-            Array.isArray(mine?.emotion_tags) ? mine.emotion_tags : []
-          }
+          initiallySaved={mineWish}
         />
+        {wishlist.length > 0 ? (
+          <p className="wishlist-detail__who muted">
+            Na lista:{" "}
+            {wishlist
+              .map((w) => getProfile(w.profile_id)?.name ?? w.profile_id)
+              .join(", ")}
+          </p>
+        ) : null}
+      </div>
 
-        <h2 style={{ marginTop: "2rem" }}>Notas do grupo</h2>
+      <section className="compare-block" aria-label="Notas do grupo">
+        <div className="section__head">
+          <div>
+            <h2>Notas lado a lado</h2>
+            <p>Nota, emoções, data e comentários na mesma tela</p>
+          </div>
+        </div>
+
         {ratings.length === 0 ? (
           <p className="empty-state">Nenhuma nota ainda neste filme.</p>
         ) : (
-          <ul className="group-ratings">
-            {ratings.map((row) => (
-              <li key={row.id}>
-                <div className="group-ratings__top">
-                  <strong>
-                    {row.user_name}
-                    {profile && row.user_sub === profile.id ? " · você" : ""}
-                  </strong>
-                  <span>{starsLabel(row.rating)}</span>
-                </div>
-                {row.summary ? <p>{row.summary}</p> : null}
+          <div className="compare-grid">
+            {ordered.map(({ profile: p, rating: row }) => (
+              <article
+                key={p.id}
+                className={`compare-card${row ? "" : " compare-card--empty"}`}
+              >
+                <header className="compare-card__head">
+                  <Link href={`/perfil/${p.id}`} className="compare-card__who">
+                    {p.name}
+                    {profile && p.id === profile.id ? " · você" : ""}
+                  </Link>
+                  {row ? (
+                    <span className="compare-card__stars">
+                      {starsLabel(row.rating)}
+                    </span>
+                  ) : (
+                    <span className="compare-card__missing">sem nota</span>
+                  )}
+                </header>
+
+                {row ? (
+                  <>
+                    {row.summary ? (
+                      <p className="compare-card__summary">{row.summary}</p>
+                    ) : (
+                      <p className="compare-card__summary muted">Sem resumo.</p>
+                    )}
+                    <RatingExtras
+                      watchedAt={row.watched_at}
+                      rewatchWorth={row.rewatch_worth as RewatchWorth | null}
+                      emotionTags={row.emotion_tags}
+                      maxTags={6}
+                    />
+                    <p className="muted compare-card__when">
+                      {formatWhen(row.updated_at)}
+                    </p>
+                    <DeleteRatingButton
+                      ratingId={row.id}
+                      tmdbId={tmdbId}
+                      ownerSub={row.user_sub}
+                    />
+                  </>
+                ) : (
+                  <p className="muted compare-card__placeholder">
+                    Ainda não avaliou.
+                  </p>
+                )}
+              </article>
+            ))}
+
+            {extras.map((row) => (
+              <article key={row.id} className="compare-card">
+                <header className="compare-card__head">
+                  <strong className="compare-card__who">{row.user_name}</strong>
+                  <span className="compare-card__stars">
+                    {starsLabel(row.rating)}
+                  </span>
+                </header>
+                {row.summary ? (
+                  <p className="compare-card__summary">{row.summary}</p>
+                ) : null}
                 <RatingExtras
                   watchedAt={row.watched_at}
                   rewatchWorth={row.rewatch_worth as RewatchWorth | null}
                   emotionTags={row.emotion_tags}
                   maxTags={6}
                 />
-                <p className="muted">{formatWhen(row.updated_at)}</p>
-              </li>
+                <p className="muted compare-card__when">
+                  {formatWhen(row.updated_at)}
+                </p>
+              </article>
             ))}
-          </ul>
+          </div>
         )}
-      </div>
+      </section>
 
-      <div className="panel-block">
+      <section className="movie-screen__comments" aria-label="Comentários">
         <h2>Comentários</h2>
         {comments.length === 0 ? (
           <p className="empty-state">Seja o primeiro a comentar.</p>
@@ -114,7 +167,13 @@ export function MovieActions({
               <li key={row.id}>
                 <div className="comment-list__top">
                   <strong>
-                    {row.user_name}
+                    {getProfile(row.user_sub) ? (
+                      <Link href={`/perfil/${row.user_sub}`}>
+                        {row.user_name}
+                      </Link>
+                    ) : (
+                      row.user_name
+                    )}
                     {profile && row.user_sub === profile.id ? " · você" : ""}
                   </strong>
                   <span
@@ -130,7 +189,27 @@ export function MovieActions({
           </ul>
         )}
         <CommentForm tmdbId={tmdbId} />
-      </div>
+      </section>
+
+      <section className="movie-screen__rate panel-block">
+        <RateForm
+          key={`rate-${profile?.id ?? "none"}`}
+          tmdbId={tmdbId}
+          title={title}
+          posterPath={posterPath}
+          releaseYear={releaseYear}
+          genres={genres}
+          initialRating={mine ? Number(mine.rating) : 3}
+          initialSummary={mine?.summary ?? ""}
+          initialWatchedAt={serializeWatchedAt(mine?.watched_at) ?? ""}
+          initialRewatchWorth={
+            (mine?.rewatch_worth as RewatchWorth | null) ?? null
+          }
+          initialEmotionTags={
+            Array.isArray(mine?.emotion_tags) ? mine.emotion_tags : []
+          }
+        />
+      </section>
     </div>
   );
 }

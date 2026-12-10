@@ -23,11 +23,38 @@ type Props = {
 export function WishlistPage({ items }: Props) {
   const { profile } = useProfile();
   const [person, setPerson] = useState<PersonFilter>("todos");
+  const [picked, setPicked] = useState<WishlistRow | null>(null);
+  const [spinKey, setSpinKey] = useState(0);
 
   const filtered = useMemo(() => {
     if (person === "todos") return items;
     return items.filter((row) => row.profile_id === person);
   }, [items, person]);
+
+  const uniqueMovies = useMemo(() => {
+    const seen = new Set<number>();
+    const out: WishlistRow[] = [];
+    for (const row of filtered) {
+      if (seen.has(row.tmdb_id)) continue;
+      seen.add(row.tmdb_id);
+      out.push(row);
+    }
+    return out;
+  }, [filtered]);
+
+  function sortear() {
+    if (uniqueMovies.length === 0) {
+      setPicked(null);
+      return;
+    }
+    const index = Math.floor(Math.random() * uniqueMovies.length);
+    setPicked(uniqueMovies[index]);
+    setSpinKey((k) => k + 1);
+  }
+
+  const pickedPoster = picked
+    ? tmdbPosterUrl(picked.poster_path, "w342")
+    : null;
 
   return (
     <main className="section">
@@ -37,6 +64,72 @@ export function WishlistPage({ items }: Props) {
           <p>Filmes na lista do grupo</p>
         </div>
       </div>
+
+      <div className="wishlist-draw">
+        <button
+          type="button"
+          className="btn-primary wishlist-draw__btn"
+          onClick={sortear}
+          disabled={uniqueMovies.length === 0}
+        >
+          Sortear um filme
+        </button>
+        <p className="muted wishlist-draw__hint">
+          {uniqueMovies.length === 0
+            ? "Adicione filmes à lista para sortear o de hoje à noite."
+            : `${uniqueMovies.length} ${
+                uniqueMovies.length === 1 ? "filme" : "filmes"
+              } no filtro atual`}
+        </p>
+      </div>
+
+      {picked ? (
+        <aside
+          key={spinKey}
+          className="wishlist-pick"
+          aria-live="polite"
+          aria-label="Filme sorteado"
+        >
+          <p className="wishlist-pick__label">Hoje à noite</p>
+          <div className="wishlist-pick__body">
+            <Link
+              href={`/filme/${picked.tmdb_id}`}
+              className="wishlist-pick__poster"
+            >
+              {pickedPoster ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={pickedPoster} alt="" width={96} height={144} />
+              ) : (
+                <span className="poster-fallback">sem arte</span>
+              )}
+            </Link>
+            <div className="wishlist-pick__copy">
+              <Link href={`/filme/${picked.tmdb_id}`}>
+                <strong>{picked.title}</strong>
+              </Link>
+              <p className="muted">
+                Na lista de{" "}
+                {getProfile(picked.profile_id)?.name ?? picked.profile_id}
+              </p>
+              <div className="wishlist-pick__actions">
+                <Link
+                  href={`/filme/${picked.tmdb_id}`}
+                  className="btn-secondary"
+                >
+                  Abrir filme
+                </Link>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={sortear}
+                >
+                  Sortear de novo
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      ) : null}
 
       <div
         className="period-tabs"
@@ -50,7 +143,10 @@ export function WishlistPage({ items }: Props) {
             role="tab"
             aria-selected={person === f.id}
             className={`period-tabs__btn${person === f.id ? " is-active" : ""}`}
-            onClick={() => setPerson(f.id)}
+            onClick={() => {
+              setPerson(f.id);
+              setPicked(null);
+            }}
           >
             {f.label}
           </button>

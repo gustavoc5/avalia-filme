@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import {
+  FeedReaction,
+  type LikeState,
+} from "@/components/FeedReaction";
 import { RatingExtras } from "@/components/RatingExtras";
 import { useProfile } from "@/components/ProfileProvider";
 import {
@@ -15,8 +19,11 @@ import {
   type FeedPersonFilter,
   type FeedRating,
 } from "@/lib/feed";
+import { isReactionId, type ReactionId } from "@/lib/likes";
 import { formatRelativeWhen, starsLabel } from "@/lib/format";
+import { getProfile } from "@/lib/profiles";
 import { tmdbPosterUrl } from "@/lib/tmdb-shared";
+import type { RatingLikeRow } from "@/lib/types";
 
 function pickExtrasSource(ratings: FeedRating[]): FeedRating | null {
   if (ratings.length === 0) return null;
@@ -35,11 +42,40 @@ function pickExtrasSource(ratings: FeedRating[]): FeedRating | null {
   );
 }
 
+function buildLikeMap(
+  likes: RatingLikeRow[],
+  viewerId: string | null,
+): Map<number, LikeState> {
+  const map = new Map<number, LikeState>();
+  for (const like of likes) {
+    const reaction = isReactionId(like.reaction)
+      ? like.reaction
+      : ("curti" as ReactionId);
+    const current = map.get(like.rating_id) ?? {
+      rating_id: like.rating_id,
+      count: 0,
+      my_reaction: null,
+      by: [],
+    };
+    current.by.push({
+      profile_id: like.profile_id,
+      reaction,
+    });
+    current.count = current.by.length;
+    if (viewerId && like.profile_id === viewerId) {
+      current.my_reaction = reaction;
+    }
+    map.set(like.rating_id, current);
+  }
+  return map;
+}
+
 type Props = {
   rows: FeedMovieInput[];
+  likes: RatingLikeRow[];
 };
 
-export function Feed({ rows }: Props) {
+export function Feed({ rows, likes }: Props) {
   const { ready, profile } = useProfile();
   const [person, setPerson] = useState<FeedPersonFilter>("todos");
   const [lastSeenMs, setLastSeenMs] = useState<number | null>(null);
@@ -58,6 +94,11 @@ export function Feed({ rows }: Props) {
     const built = buildFeedGroups(rows);
     return filterFeedGroups(built, person);
   }, [rows, person]);
+
+  const likeMap = useMemo(
+    () => buildLikeMap(likes, profile?.id ?? null),
+    [likes, profile?.id],
+  );
 
   const newCount = useMemo(() => {
     if (!seenReady) return 0;
@@ -102,7 +143,9 @@ export function Feed({ rows }: Props) {
       {groups.length === 0 ? (
         <p className="empty-state">
           Ainda não há notas
-          {person !== "todos" ? ` de ${FEED_PERSON_FILTERS.find((f) => f.id === person)?.label}` : ""}
+          {person !== "todos"
+            ? ` de ${FEED_PERSON_FILTERS.find((f) => f.id === person)?.label}`
+            : ""}
           . <Link href="/buscar">Busque um filme</Link> e registre a primeira.
         </p>
       ) : (
@@ -113,6 +156,9 @@ export function Feed({ rows }: Props) {
               seenReady &&
               isFeedItemNew(group, lastSeenMs, profile?.id ?? null);
             const multi = group.ratings.length > 1;
+            const reactTargets = group.ratings.filter(
+              (r) => !profile || r.user_sub !== profile.id,
+            );
 
             return (
               <li
@@ -147,7 +193,12 @@ export function Feed({ rows }: Props) {
                     <div className="feed-item__scores" aria-label="Notas">
                       {group.ratings.map((r) => (
                         <div key={r.id} className="feed-item__score-cell">
-                          <span className="feed-item__who">{r.user_name}</span>
+                          <Link
+                            href={`/perfil/${r.user_sub}`}
+                            className="feed-item__who"
+                          >
+                            {getProfile(r.user_sub)?.name ?? r.user_name}
+                          </Link>
                           <span className="feed-item__stars">
                             {starsLabel(r.rating)}
                           </span>
@@ -156,7 +207,10 @@ export function Feed({ rows }: Props) {
                     </div>
                   ) : (
                     <span className="feed-item__meta">
-                      {group.ratings[0].user_name}
+                      <Link href={`/perfil/${group.ratings[0].user_sub}`}>
+                        {getProfile(group.ratings[0].user_sub)?.name ??
+                          group.ratings[0].user_name}
+                      </Link>
                       <span aria-hidden> · </span>
                       <span className="feed-item__stars">
                         {starsLabel(group.ratings[0].rating)}
@@ -191,6 +245,20 @@ export function Feed({ rows }: Props) {
                       {formatRelativeWhen(group.latest_at)}
                     </span>
                   ) : null}
+
+                  <div className="feed-item__reacts">
+                    {(reactTargets.length > 0
+                      ? reactTargets
+                      : group.ratings
+                    ).map((r) => (
+                      <FeedReaction
+                        key={`react-${r.id}`}
+                        ratingId={r.id}
+                        ownerSub={r.user_sub}
+                        initial={likeMap.get(r.id) ?? null}
+                      />
+                    ))}
+                  </div>
                 </div>
               </li>
             );

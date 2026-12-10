@@ -6,8 +6,23 @@ alter table ratings add column if not exists emotion_tags text[] not null defaul
 create index if not exists ratings_watched_at_idx on ratings (watched_at desc nulls last);
 `;
 
+export const RATING_LIKES_DDL = `
+create table if not exists rating_likes (
+  id bigserial primary key,
+  rating_id bigint not null references ratings (id) on delete cascade,
+  profile_id text not null,
+  reaction text not null default 'curti',
+  created_at timestamptz not null default now(),
+  unique (rating_id, profile_id)
+);
+create index if not exists rating_likes_rating_id_idx on rating_likes (rating_id);
+create index if not exists rating_likes_profile_id_idx on rating_likes (profile_id);
+create index if not exists rating_likes_created_at_idx on rating_likes (created_at desc);
+`;
+
 const cache = globalThis as unknown as {
   ratingExtrasReady?: Promise<void>;
+  ratingLikesReady?: Promise<void>;
 };
 
 type Queryable = {
@@ -22,4 +37,14 @@ export async function ensureRatingExtrasSchema(db: Queryable): Promise<void> {
     throw error;
   });
   await cache.ratingExtrasReady;
+}
+
+export async function ensureRatingLikesSchema(db: Queryable): Promise<void> {
+  cache.ratingLikesReady ??= (async () => {
+    await db.query(RATING_LIKES_DDL);
+  })().catch((error: unknown) => {
+    cache.ratingLikesReady = undefined;
+    throw error;
+  });
+  await cache.ratingLikesReady;
 }

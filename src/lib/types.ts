@@ -62,3 +62,18 @@ export type WishlistRow = {
   poster_path: string | null;
   created_at: string | Date;
 };
+
+export type RatingLikeRow = {
+  id: number;
+  rating_id: number;
+  profile_id: string;
+  reaction: string;
+  created_at: string | Date;
+};
+
+export type RatingLikeSummary = {
+  rating_id: number;
+  count: number;
+  reactions: string[];
+  liked_by: string[];
+};
