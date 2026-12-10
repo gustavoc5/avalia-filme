@@ -36,7 +36,6 @@ export default async function HomePage() {
               media="(min-width: 768px)"
               srcSet="/assets/feed-hero-desktop.jpg"
             />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               className="hero__photo"
               src="/assets/feed-hero-mobile.jpg"
