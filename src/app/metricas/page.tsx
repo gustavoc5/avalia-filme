@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/EmptyState";
 import { formatRating, starsLabel } from "@/lib/format";
 import {
   parsePeriod,
@@ -78,10 +79,13 @@ export default async function MetricasPage({ searchParams }: Props) {
           </div>
         </div>
         {movies.length === 0 ? (
-          <p className="empty-state">
-            Ainda sem ranking.{" "}
-            <Link href="/buscar">Avalie um filme</Link>.
-          </p>
+          <EmptyState
+            title="Ainda sem ranking"
+            actionHref="/buscar"
+            actionLabel="Avaliar um filme"
+          >
+            Quando o grupo marcar notas neste período, o ranking aparece aqui.
+          </EmptyState>
         ) : (
           <ol className="rank-list">
             {movies.map((film, index) => {
@@ -129,9 +133,9 @@ export default async function MetricasPage({ searchParams }: Props) {
           </div>
         </div>
         {genres.length === 0 ? (
-          <p className="empty-state">
-            Ainda sem gêneros. Avalie filmes de novo para popular esta lista.
-          </p>
+          <EmptyState title="Ainda sem gêneros">
+            Avalie filmes neste período para popular esta lista.
+          </EmptyState>
         ) : (
           <ul className="genre-bars">
             {genres.map((g) => {

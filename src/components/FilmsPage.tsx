@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { EmptyState } from "@/components/EmptyState";
 import {
   FILM_PERSON_FILTERS,
   FILM_SORT_OPTIONS,
@@ -78,14 +79,19 @@ export function FilmsPage({ films }: Props) {
       </div>
 
       {visible.length === 0 ? (
-        <p className="empty-state">
-          Nenhum filme
-          {person !== "todos"
-            ? ` avaliado por ${FILM_PERSON_FILTERS.find((f) => f.id === person)?.label}`
-            : " ainda"}
-          . <Link href="/buscar">Busque um título</Link>
-          {person === "todos" ? " e registre a primeira nota" : ""}.
-        </p>
+        <EmptyState
+          title={
+            person === "todos"
+              ? "Nenhum filme ainda"
+              : `Sem filmes de ${FILM_PERSON_FILTERS.find((f) => f.id === person)?.label}`
+          }
+          actionHref="/buscar"
+          actionLabel="Buscar um título"
+        >
+          {person === "todos"
+            ? "Registre a primeira nota para montar a grade do grupo."
+            : "Troque o filtro ou avalie um filme com este perfil."}
+        </EmptyState>
       ) : (
         <ul className="film-grid">
           {visible.map((film) => {

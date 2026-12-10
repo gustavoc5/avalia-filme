@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EmptyState } from "@/components/EmptyState";
 import { RatingExtras } from "@/components/RatingExtras";
 import { formatRating, formatWhen, starsLabel } from "@/lib/format";
 import { isProfileId, PROFILES } from "@/lib/profiles";
@@ -75,7 +76,9 @@ export default async function PerfilPage({ params }: Props) {
           </div>
         </div>
         {stats.topEmotions.length === 0 ? (
-          <p className="empty-state">Nenhuma emoção marcada ainda.</p>
+          <EmptyState title="Nenhuma emoção ainda">
+            Quando {stats.name} marcar tags nas notas, elas aparecem aqui.
+          </EmptyState>
         ) : (
           <ul className="emotion-rank">
             {stats.topEmotions.map((item) => (
@@ -98,9 +101,13 @@ export default async function PerfilPage({ params }: Props) {
           </div>
         </div>
         {stats.films.length === 0 ? (
-          <p className="empty-state">
-            Sem notas ainda. <Link href="/buscar">Buscar um filme</Link>
-          </p>
+          <EmptyState
+            title="Sem notas ainda"
+            actionHref="/buscar"
+            actionLabel="Buscar um filme"
+          >
+            As avaliações de {stats.name} vão aparecer nesta lista.
+          </EmptyState>
         ) : (
           <ul className="film-list person-film-list">
             {stats.films.map((film) => {

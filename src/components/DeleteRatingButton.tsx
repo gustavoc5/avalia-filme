@@ -52,7 +52,7 @@ export function DeleteRatingButton({ ratingId, tmdbId, ownerSub }: Props) {
         onClick={onDelete}
         disabled={pending}
       >
-        {pending ? "Apagando…" : "Apagar minha nota"}
+        {pending ? "Apagando…" : "Apagar"}
       </button>
       {error ? <span className="form-error">{error}</span> : null}
     </span>

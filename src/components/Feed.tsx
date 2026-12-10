@@ -6,6 +6,7 @@ import {
   FeedReaction,
   type LikeState,
 } from "@/components/FeedReaction";
+import { EmptyState } from "@/components/EmptyState";
 import { RatingExtras } from "@/components/RatingExtras";
 import { useProfile } from "@/components/ProfileProvider";
 import {
@@ -17,7 +18,6 @@ import {
   type FeedMovieInput,
   type FeedPersonFilter,
 } from "@/lib/feed";
-import { isReactionId, type ReactionId } from "@/lib/likes";
 import { formatRelativeWhen, starsLabel } from "@/lib/format";
 import { getProfile } from "@/lib/profiles";
 import { tmdbPosterUrl } from "@/lib/tmdb-shared";
@@ -29,22 +29,16 @@ function buildLikeMap(
 ): Map<number, LikeState> {
   const map = new Map<number, LikeState>();
   for (const like of likes) {
-    const reaction = isReactionId(like.reaction)
-      ? like.reaction
-      : ("curti" as ReactionId);
     const current = map.get(like.rating_id) ?? {
       rating_id: like.rating_id,
       count: 0,
-      my_reaction: null,
+      liked: false,
       by: [],
     };
-    current.by.push({
-      profile_id: like.profile_id,
-      reaction,
-    });
+    current.by.push({ profile_id: like.profile_id });
     current.count = current.by.length;
     if (viewerId && like.profile_id === viewerId) {
-      current.my_reaction = reaction;
+      current.liked = true;
     }
     map.set(like.rating_id, current);
   }
@@ -124,13 +118,19 @@ export function Feed({ rows, likes }: Props) {
       ) : null}
 
       {items.length === 0 ? (
-        <p className="empty-state">
-          Ainda não há notas
-          {person !== "todos"
-            ? ` de ${FEED_PERSON_FILTERS.find((f) => f.id === person)?.label}`
-            : ""}
-          . <Link href="/buscar">Busque um filme</Link> e registre a primeira.
-        </p>
+        <EmptyState
+          title={
+            person === "todos"
+              ? "Feed quieto por enquanto"
+              : `Sem notas de ${FEED_PERSON_FILTERS.find((f) => f.id === person)?.label}`
+          }
+          actionHref="/buscar"
+          actionLabel="Buscar um filme"
+        >
+          {person === "todos"
+            ? "Quando alguém avaliar, a nota aparece aqui com estrelas e emoções."
+            : "Troque o filtro ou registre a primeira nota desta pessoa."}
+        </EmptyState>
       ) : (
         <ul className="feed-list">
           {items.map((item) => {
