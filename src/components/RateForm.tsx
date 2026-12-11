@@ -12,6 +12,7 @@ import {
   type RewatchWorth,
   type WatchedPrecision,
 } from "@/lib/emotions";
+import { PROFILES, type ProfileId } from "@/lib/profiles";
 import { pushSearchHistory } from "@/lib/search-history";
 
 type Props = {
@@ -28,6 +29,7 @@ type Props = {
   initialWatchedPrecision?: WatchedPrecision | null;
   initialRewatchWorth?: RewatchWorth | null;
   initialEmotionTags?: string[];
+  initialWatchedWith?: ProfileId[];
   /** Scroll target after a successful save (defaults to #notas). */
   successScrollId?: string;
   /** Called after a successful save (e.g. collapse the form). */
@@ -47,6 +49,7 @@ export function RateForm({
   initialWatchedPrecision = null,
   initialRewatchWorth = null,
   initialEmotionTags = [],
+  initialWatchedWith = [],
   successScrollId = "notas",
   onSaved,
 }: Props) {
@@ -63,9 +66,12 @@ export function RateForm({
     initialRewatchWorth ?? "",
   );
   const [emotionTags, setEmotionTags] = useState<string[]>(initialEmotionTags);
+  const [watchedWith, setWatchedWith] = useState<ProfileId[]>(initialWatchedWith);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+
+  const companionOptions = PROFILES.filter((p) => p.id !== profile?.id);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -80,6 +86,12 @@ export function RateForm({
   function toggleEmotion(tag: string) {
     setEmotionTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+    );
+  }
+
+  function toggleCompanion(id: ProfileId) {
+    setWatchedWith((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
   }
 
@@ -107,6 +119,7 @@ export function RateForm({
             watched_precision: watchedAt ? watchedPrecision : null,
             rewatch_worth: rewatchWorth || null,
             emotion_tags: emotionTags,
+            watched_with: watchedWith,
           }
         : {
             profile_id: profile.id,
@@ -121,6 +134,7 @@ export function RateForm({
             watched_precision: watchedAt ? watchedPrecision : null,
             rewatch_worth: rewatchWorth || null,
             emotion_tags: emotionTags,
+            watched_with: watchedWith,
           };
 
       const res = await fetch("/api/ratings", {
@@ -176,7 +190,8 @@ export function RateForm({
       </h2>
       {editing ? (
         <p className="rate-form__hint muted">
-          Altere estrelas, data, reassistir, emoções ou resumo e salve.
+          Altere estrelas, data, companhia, reassistir, emoções ou resumo e
+          salve.
         </p>
       ) : null}
       <StarRating value={rating} onChange={setRating} />
@@ -195,6 +210,36 @@ export function RateForm({
           setWatchedPrecision(precision);
         }}
       />
+
+      {profile && companionOptions.length > 0 ? (
+        <fieldset className="rate-form__fieldset">
+          <legend>Viu com alguém?</legend>
+          <div
+            className="rate-form__companions"
+            role="group"
+            aria-label="Com quem assistiu"
+          >
+            {companionOptions.map((p) => {
+              const on = watchedWith.includes(p.id);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`rate-chip${on ? " is-active" : ""}`}
+                  aria-pressed={on}
+                  onClick={() => toggleCompanion(p.id)}
+                >
+                  {p.name}
+                </button>
+              );
+            })}
+          </div>
+          <p className="rate-form__hint muted">
+            Quem você marcar vê o filme em A avaliar até registrar a própria
+            nota.
+          </p>
+        </fieldset>
+      ) : null}
 
       <fieldset className="rate-form__fieldset">
         <legend>Vale reassistir?</legend>

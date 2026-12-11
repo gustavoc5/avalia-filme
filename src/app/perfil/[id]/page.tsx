@@ -141,6 +141,7 @@ export default async function PerfilPage({ params }: Props) {
                       watchedPrecision={film.watched_precision}
                       rewatchWorth={film.rewatch_worth as RewatchWorth | null}
                       emotionTags={film.emotion_tags}
+                      watchedWith={film.watched_with}
                       maxTags={4}
                     />
                   </div>

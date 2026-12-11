@@ -99,6 +99,7 @@ export default async function FilmePage({ params }: Props) {
           ),
           rewatch_worth: row.rewatch_worth ?? null,
           emotion_tags: Array.isArray(row.emotion_tags) ? row.emotion_tags : [],
+          watched_with: Array.isArray(row.watched_with) ? row.watched_with : [],
           created_at: String(row.created_at),
           updated_at: String(row.updated_at),
         }))}

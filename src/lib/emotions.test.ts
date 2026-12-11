@@ -42,10 +42,17 @@ describe("rewatchLabel", () => {
 });
 
 describe("normalizeEmotionTags", () => {
-  it("mantém só tags conhecidas, sem duplicata", () => {
+  it("mantém só tags conhecidas, sem duplicata, e migra legado", () => {
     expect(
       normalizeEmotionTags(["tenso", "tenso", "fake", "obra-prima"]),
-    ).toEqual(["tenso", "obra-prima"]);
+    ).toEqual(["tenso 😰", "obra-prima 🤌"]);
+  });
+
+  it("aceita tags já com emoji", () => {
+    expect(normalizeEmotionTags(["hilário 🤪", "viciante 🫙"])).toEqual([
+      "hilário 🤪",
+      "viciante 🫙",
+    ]);
   });
 
   it("ignora entrada que não é array", () => {

@@ -10,6 +10,7 @@ import {
 } from "@/lib/emotions";
 import { profileFromBody } from "@/lib/honor-profile";
 import { normalizeGenres } from "@/lib/metrics";
+import { normalizeWatchedWith } from "@/lib/profiles";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { RatingRow } from "@/lib/types";
 
@@ -157,6 +158,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "reassistir inválido" }, { status: 400 });
   }
   const emotionTags = normalizeEmotionTags(body.emotion_tags);
+  const watchedWith = normalizeWatchedWith(body.watched_with, profile.id);
 
   if (!Number.isFinite(tmdbId) || tmdbId <= 0) {
     return Response.json({ error: "filme inválido" }, { status: 400 });
@@ -184,8 +186,12 @@ export async function POST(request: Request) {
     const rows = await sql<RatingRow>(
       `insert into ratings (
          user_sub, user_name, tmdb_id, title, poster_path, release_year,
-         rating, summary, genres, watched_at, watched_precision, rewatch_worth, emotion_tags, updated_at
-       ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::date, $11, $12, $13::text[], now())
+         rating, summary, genres, watched_at, watched_precision, rewatch_worth,
+         emotion_tags, watched_with, updated_at
+       ) values (
+         $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::date, $11, $12,
+         $13::text[], $14::text[], now()
+       )
        on conflict (user_sub, tmdb_id) do update set
          user_name = excluded.user_name,
          title = excluded.title,
@@ -201,6 +207,7 @@ export async function POST(request: Request) {
          watched_precision = excluded.watched_precision,
          rewatch_worth = excluded.rewatch_worth,
          emotion_tags = excluded.emotion_tags,
+         watched_with = excluded.watched_with,
          updated_at = now()
        returning *`,
       [
@@ -217,6 +224,7 @@ export async function POST(request: Request) {
         watched.watchedPrecision,
         rewatchWorth,
         emotionTags,
+        watchedWith,
       ],
     );
 
@@ -311,6 +319,7 @@ async function updateOwnRating(request: Request) {
     return Response.json({ error: "reassistir inválido" }, { status: 400 });
   }
   const emotionTags = normalizeEmotionTags(body.emotion_tags);
+  const watchedWith = normalizeWatchedWith(body.watched_with, profile.id);
 
   if (!Number.isFinite(rating) || rating < 0.5 || rating > 5) {
     return Response.json(
@@ -336,9 +345,10 @@ async function updateOwnRating(request: Request) {
                watched_precision = $4,
                rewatch_worth = $5,
                emotion_tags = $6::text[],
-               user_name = $7,
+               watched_with = $7::text[],
+               user_name = $8,
                updated_at = now()
-             where id = $8 and user_sub = $9
+             where id = $9 and user_sub = $10
              returning *`,
             [
               rating,
@@ -347,6 +357,7 @@ async function updateOwnRating(request: Request) {
               watched.watchedPrecision,
               rewatchWorth,
               emotionTags,
+              watchedWith,
               profile.name,
               ratingId,
               profile.id,
@@ -360,9 +371,10 @@ async function updateOwnRating(request: Request) {
                watched_precision = $4,
                rewatch_worth = $5,
                emotion_tags = $6::text[],
-               user_name = $7,
+               watched_with = $7::text[],
+               user_name = $8,
                updated_at = now()
-             where tmdb_id = $8 and user_sub = $9
+             where tmdb_id = $9 and user_sub = $10
              returning *`,
             [
               rating,
@@ -371,6 +383,7 @@ async function updateOwnRating(request: Request) {
               watched.watchedPrecision,
               rewatchWorth,
               emotionTags,
+              watchedWith,
               profile.name,
               tmdbId,
               profile.id,

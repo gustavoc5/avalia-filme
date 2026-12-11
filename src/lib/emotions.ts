@@ -11,19 +11,33 @@ export const EMOTION_TAGS = [
   "emocionante 🥹",
   "decepcionou 🥲",
   "gustavo dormiu 😴",
-  "hilário",
-  "tenso",
-  "previsível",
-  "obra-prima",
-  "meia-boca",
-  "vale a pena",
-  "choraminguei",
-  "surreal",
-  "irritante",
-  "viciante",
+  "hilário 🤪",
+  "tenso 😰",
+  "previsível 🫩",
+  "obra-prima 🤌",
+  "meia-boca 🫥",
+  "vale a pena 🙃",
+  "choraminguei 😭",
+  "surreal 🤯",
+  "irritante 😠",
+  "viciante 🫙",
 ] as const;
 
 export type EmotionTag = (typeof EMOTION_TAGS)[number];
+
+/** Tags antigas sem emoji → versão canônica. */
+export const EMOTION_LEGACY: Record<string, EmotionTag> = {
+  hilário: "hilário 🤪",
+  tenso: "tenso 😰",
+  previsível: "previsível 🫩",
+  "obra-prima": "obra-prima 🤌",
+  "meia-boca": "meia-boca 🫥",
+  "vale a pena": "vale a pena 🙃",
+  choraminguei: "choraminguei 😭",
+  surreal: "surreal 🤯",
+  irritante: "irritante 😠",
+  viciante: "viciante 🫙",
+};
 
 const REWATCH_SET = new Set<string>(REWATCH_OPTIONS.map((o) => o.id));
 const EMOTION_SET = new Set<string>(EMOTION_TAGS);
@@ -40,15 +54,38 @@ export function normalizeRewatchWorth(value: unknown): RewatchWorth | null {
   return isRewatchWorth(raw) ? raw : null;
 }
 
+export function canonicalizeEmotionTag(value: string): EmotionTag | null {
+  const tag = value.trim();
+  if (EMOTION_SET.has(tag)) return tag as EmotionTag;
+  return EMOTION_LEGACY[tag] ?? null;
+}
+
 export function normalizeEmotionTags(value: unknown): EmotionTag[] {
   if (!Array.isArray(value)) return [];
   const out: EmotionTag[] = [];
   const seen = new Set<string>();
   for (const item of value) {
-    const tag = String(item ?? "").trim();
-    if (!EMOTION_SET.has(tag) || seen.has(tag)) continue;
-    seen.add(tag);
-    out.push(tag as EmotionTag);
+    const canonical = canonicalizeEmotionTag(String(item ?? ""));
+    if (!canonical || seen.has(canonical)) continue;
+    seen.add(canonical);
+    out.push(canonical);
+  }
+  return out;
+}
+
+/** Exibe tags do banco (com ou sem emoji legado) na forma canônica. */
+export function displayEmotionTags(
+  value: string[] | null | undefined,
+): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    const canonical = canonicalizeEmotionTag(String(item ?? ""));
+    const label = canonical ?? String(item ?? "").trim();
+    if (!label || seen.has(label)) continue;
+    seen.add(label);
+    out.push(label);
   }
   return out;
 }

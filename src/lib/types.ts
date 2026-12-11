@@ -18,6 +18,8 @@ export type RatingRow = {
   watched_precision?: "day" | "month" | "year" | null;
   rewatch_worth?: "sim" | "talvez" | "nao" | null;
   emotion_tags?: string[] | null;
+  /** Profile ids of people who watched together (excludes the rating author). */
+  watched_with?: string[] | null;
   created_at: string | Date;
   updated_at: string | Date;
 };

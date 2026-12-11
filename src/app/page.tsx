@@ -5,10 +5,22 @@ import { serializeFeedRow } from "@/lib/feed";
 import type { RatingLikeRow, RatingRow } from "@/lib/types";
 
 export default async function HomePage() {
-  const ratings = await sql<RatingRow>(
-    `select * from ratings order by created_at desc limit 80`,
-  );
+  const [ratings, taggedRatings, ratedPairs] = await Promise.all([
+    sql<RatingRow>(
+      `select * from ratings order by created_at desc limit 80`,
+    ),
+    sql<RatingRow>(
+      `select * from ratings
+       where cardinality(watched_with) > 0
+       order by created_at desc
+       limit 300`,
+    ).catch(() => [] as RatingRow[]),
+    sql<{ user_sub: string; tmdb_id: number }>(
+      `select user_sub, tmdb_id from ratings`,
+    ).catch(() => [] as { user_sub: string; tmdb_id: number }[]),
+  ]);
   const rows = ratings.map(serializeFeedRow);
+  const taggedRows = taggedRatings.map(serializeFeedRow);
   const ratingIds = ratings.map((r) => r.id);
 
   let likes: RatingLikeRow[] = [];
@@ -59,6 +71,8 @@ export default async function HomePage() {
 
       <Feed
         rows={rows}
+        taggedRows={taggedRows}
+        ratedPairs={ratedPairs}
         likes={likes.map((row) => ({
           ...row,
           created_at: String(row.created_at),

@@ -4,7 +4,7 @@ import {
   type RewatchWorth,
   type WatchedPrecision,
 } from "@/lib/emotions";
-import { PROFILES, type ProfileId } from "@/lib/profiles";
+import { getProfile, PROFILES, type ProfileId } from "@/lib/profiles";
 import type { RatingRow } from "@/lib/types";
 
 export const FEED_LAST_SEEN_KEY = "movie-box-feed-last-seen";
@@ -19,6 +19,7 @@ export type FeedRating = {
   watched_precision: WatchedPrecision | null;
   rewatch_worth: RewatchWorth | null;
   emotion_tags: string[];
+  watched_with: string[];
   created_at: string;
 };
 
@@ -27,6 +28,15 @@ export type FeedMovieInput = FeedRating & {
   title: string;
   poster_path: string | null;
   release_year: string | null;
+};
+
+export type PendingRateItem = {
+  tmdb_id: number;
+  title: string;
+  poster_path: string | null;
+  release_year: string | null;
+  tagged_by: { id: string; name: string }[];
+  latest_at: string;
 };
 
 export type FeedMovieGroup = {
@@ -60,6 +70,7 @@ export function serializeFeedRow(row: RatingRow): FeedMovieInput {
     ),
     rewatch_worth: (row.rewatch_worth as RewatchWorth | null) ?? null,
     emotion_tags: Array.isArray(row.emotion_tags) ? row.emotion_tags : [],
+    watched_with: Array.isArray(row.watched_with) ? row.watched_with : [],
     created_at:
       typeof row.created_at === "string"
         ? row.created_at
@@ -69,6 +80,67 @@ export function serializeFeedRow(row: RatingRow): FeedMovieInput {
     poster_path: row.poster_path,
     release_year: row.release_year,
   };
+}
+
+/**
+ * Filmes em que alguém marcou o perfil como "viu com" e o perfil ainda não avaliou.
+ * `taggedRows` costuma ser o conjunto com watched_with preenchido;
+ * `ratedPairs` evita falso positivo se a nota própria não estiver no feed recente.
+ */
+export function buildPendingToRate(
+  taggedRows: FeedMovieInput[],
+  profileId: string | null,
+  ratedPairs: { user_sub: string; tmdb_id: number }[] = taggedRows,
+): PendingRateItem[] {
+  if (!profileId) return [];
+
+  const ratedByMe = new Set(
+    ratedPairs
+      .filter((r) => r.user_sub === profileId)
+      .map((r) => r.tmdb_id),
+  );
+
+  const map = new Map<number, PendingRateItem>();
+
+  for (const row of taggedRows) {
+    if (row.user_sub === profileId) continue;
+    if (!row.watched_with.includes(profileId)) continue;
+    if (ratedByMe.has(row.tmdb_id)) continue;
+
+    const who = {
+      id: row.user_sub,
+      name: getProfile(row.user_sub)?.name ?? row.user_name,
+    };
+    const existing = map.get(row.tmdb_id);
+    if (!existing) {
+      map.set(row.tmdb_id, {
+        tmdb_id: row.tmdb_id,
+        title: row.title,
+        poster_path: row.poster_path,
+        release_year: row.release_year,
+        tagged_by: [who],
+        latest_at: row.created_at,
+      });
+      continue;
+    }
+    if (!existing.tagged_by.some((t) => t.id === who.id)) {
+      existing.tagged_by.push(who);
+    }
+    if (
+      new Date(row.created_at).getTime() >
+      new Date(existing.latest_at).getTime()
+    ) {
+      existing.latest_at = row.created_at;
+      existing.title = row.title;
+      existing.poster_path = row.poster_path;
+      existing.release_year = row.release_year;
+    }
+  }
+
+  return [...map.values()].sort(
+    (a, b) =>
+      new Date(b.latest_at).getTime() - new Date(a.latest_at).getTime(),
+  );
 }
 
 /** Group ratings by movie; order groups by most recent activity. */
@@ -103,6 +175,7 @@ export function buildFeedGroups(rows: FeedMovieInput[]): FeedMovieGroup[] {
       watched_precision: row.watched_precision,
       rewatch_worth: row.rewatch_worth,
       emotion_tags: row.emotion_tags,
+      watched_with: row.watched_with,
       created_at: row.created_at,
     });
 

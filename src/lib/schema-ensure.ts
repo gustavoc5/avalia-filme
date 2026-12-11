@@ -57,11 +57,72 @@ create index if not exists wishlist_profile_id_idx on wishlist (profile_id);
 create index if not exists wishlist_tmdb_id_idx on wishlist (tmdb_id);
 `;
 
+export const WATCHED_WITH_DDL = `
+alter table ratings
+  add column if not exists watched_with text[] not null default '{}'::text[];
+create index if not exists ratings_watched_with_gin_idx
+  on ratings using gin (watched_with);
+
+update ratings r
+set watched_with = sub.companions
+from (
+  select
+    r2.id,
+    coalesce(
+      (
+        select array_agg(distinct o.user_sub order by o.user_sub)
+        from ratings o
+        where o.tmdb_id = r2.tmdb_id
+          and o.user_sub <> r2.user_sub
+      ),
+      '{}'::text[]
+    ) as companions
+  from ratings r2
+) sub
+where r.id = sub.id
+  and cardinality(sub.companions) > 0
+  and cardinality(r.watched_with) = 0;
+`;
+
+export const EMOTION_EMOJI_DDL = `
+update ratings
+set emotion_tags = array(
+  select case t
+    when 'hilário' then 'hilário 🤪'
+    when 'tenso' then 'tenso 😰'
+    when 'previsível' then 'previsível 🫩'
+    when 'obra-prima' then 'obra-prima 🤌'
+    when 'meia-boca' then 'meia-boca 🫥'
+    when 'vale a pena' then 'vale a pena 🙃'
+    when 'choraminguei' then 'choraminguei 😭'
+    when 'surreal' then 'surreal 🤯'
+    when 'irritante' then 'irritante 😠'
+    when 'viciante' then 'viciante 🫙'
+    else t
+  end
+  from unnest(emotion_tags) as t
+)
+where emotion_tags && array[
+  'hilário',
+  'tenso',
+  'previsível',
+  'obra-prima',
+  'meia-boca',
+  'vale a pena',
+  'choraminguei',
+  'surreal',
+  'irritante',
+  'viciante'
+]::text[];
+`;
+
 const cache = globalThis as unknown as {
   ratingExtrasReady?: Promise<void>;
   ratingPrecisionReady?: Promise<void>;
   ratingLikesReady?: Promise<void>;
   wishlistReady?: Promise<void>;
+  watchedWithReady?: Promise<void>;
+  emotionEmojiReady?: Promise<void>;
 };
 
 type Queryable = {
@@ -111,10 +172,24 @@ export async function ensureWishlistSchema(db: Queryable): Promise<void> {
   });
 }
 
+export async function ensureWatchedWithSchema(db: Queryable): Promise<void> {
+  await once("watchedWithReady", async () => {
+    await db.query(WATCHED_WITH_DDL);
+  });
+}
+
+export async function ensureEmotionEmojiSchema(db: Queryable): Promise<void> {
+  await once("emotionEmojiReady", async () => {
+    await db.query(EMOTION_EMOJI_DDL);
+  });
+}
+
 /** Run all idempotent heals for a Neon/pg pool. */
 export async function ensureRuntimeSchema(db: Queryable): Promise<void> {
   await ensureRatingExtrasSchema(db);
   await ensureRatingPrecisionSchema(db);
   await ensureRatingLikesSchema(db);
   await ensureWishlistSchema(db);
+  await ensureWatchedWithSchema(db);
+  await ensureEmotionEmojiSchema(db);
 }

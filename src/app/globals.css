@@ -604,6 +604,89 @@ a.btn-secondary {
   gap: 0.85rem;
 }
 
+.pending-rate {
+  padding-bottom: 0.25rem;
+}
+
+.pending-rate__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.pending-rate__item {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 0.75rem 0.95rem;
+  align-items: start;
+  padding: 0.9rem 0.95rem;
+  border-radius: 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--amber) 14%, transparent),
+      color-mix(in srgb, var(--ink) 55%, transparent)
+    );
+  animation: rise 0.55s ease both;
+}
+
+.pending-rate__poster {
+  display: block;
+  width: 56px;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 0.35rem;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.pending-rate__poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pending-rate__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.pending-rate__body a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.pending-rate__body strong {
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.pending-rate__meta {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.pending-rate__cta {
+  margin-top: 0.35rem;
+  align-self: start;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--amber);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.rate-form__companions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
 .feed-filters {
   margin: 0 0 1rem;
 }

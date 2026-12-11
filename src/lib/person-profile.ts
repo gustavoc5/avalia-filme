@@ -19,6 +19,7 @@ export type PersonFilm = {
   watched_precision: WatchedPrecision | null;
   rewatch_worth: string | null;
   emotion_tags: string[];
+  watched_with: string[];
   updated_at: string;
 };
 
@@ -65,6 +66,7 @@ export async function loadPersonProfile(
     ),
     rewatch_worth: row.rewatch_worth ?? null,
     emotion_tags: Array.isArray(row.emotion_tags) ? row.emotion_tags : [],
+    watched_with: Array.isArray(row.watched_with) ? row.watched_with : [],
     updated_at:
       typeof row.updated_at === "string"
         ? row.updated_at

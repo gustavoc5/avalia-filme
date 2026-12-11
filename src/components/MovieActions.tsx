@@ -12,13 +12,34 @@ import { RatingExtras } from "@/components/RatingExtras";
 import { WishlistButton } from "@/components/WishlistButton";
 import { useProfile } from "@/components/ProfileProvider";
 import {
+  normalizeEmotionTags,
   serializeWatchedAt,
   serializeWatchedPrecision,
   type RewatchWorth,
 } from "@/lib/emotions";
 import { formatWhen, starsLabel } from "@/lib/format";
-import { getProfile, PROFILES, type ProfileId } from "@/lib/profiles";
+import {
+  getProfile,
+  isProfileId,
+  normalizeWatchedWith,
+  PROFILES,
+  type ProfileId,
+} from "@/lib/profiles";
 import type { CommentRow, RatingRow, WishlistRow } from "@/lib/types";
+
+function suggestedCompanions(
+  ratings: RatingRow[],
+  myId: string,
+): ProfileId[] {
+  const ids = new Set<ProfileId>();
+  for (const row of ratings) {
+    if (row.user_sub === myId) continue;
+    const tagged = Array.isArray(row.watched_with) ? row.watched_with : [];
+    if (!tagged.includes(myId)) continue;
+    if (isProfileId(row.user_sub)) ids.add(row.user_sub);
+  }
+  return [...ids];
+}
 
 type Props = {
   tmdbId: number;
@@ -153,6 +174,7 @@ export function MovieActions({
                       watchedPrecision={row.watched_precision}
                       rewatchWorth={row.rewatch_worth as RewatchWorth | null}
                       emotionTags={row.emotion_tags}
+                      watchedWith={row.watched_with}
                       maxTags={6}
                     />
                     <p className="muted compare-card__when">
@@ -194,6 +216,7 @@ export function MovieActions({
                   watchedPrecision={row.watched_precision}
                   rewatchWorth={row.rewatch_worth as RewatchWorth | null}
                   emotionTags={row.emotion_tags}
+                  watchedWith={row.watched_with}
                   maxTags={6}
                 />
                 <p className="muted compare-card__when">
@@ -278,8 +301,13 @@ export function MovieActions({
             initialRewatchWorth={
               (mine?.rewatch_worth as RewatchWorth | null) ?? null
             }
-            initialEmotionTags={
-              Array.isArray(mine?.emotion_tags) ? mine.emotion_tags : []
+            initialEmotionTags={normalizeEmotionTags(mine?.emotion_tags)}
+            initialWatchedWith={
+              mine
+                ? normalizeWatchedWith(mine.watched_with, profile?.id ?? "")
+                : profile
+                  ? suggestedCompanions(ratings, profile.id)
+                  : []
             }
             onSaved={() => setRateOpen(false)}
           />
