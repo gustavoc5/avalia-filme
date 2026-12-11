@@ -2,10 +2,12 @@ import {
   formatWatchedAt,
   rewatchLabel,
   type RewatchWorth,
+  type WatchedPrecision,
 } from "@/lib/emotions";
 
 type Props = {
   watchedAt?: string | Date | null;
+  watchedPrecision?: WatchedPrecision | string | null;
   rewatchWorth?: RewatchWorth | null;
   emotionTags?: string[] | null;
   /** Max emotion chips before "+N". Feed uses a smaller budget. */
@@ -15,12 +17,13 @@ type Props = {
 
 export function RatingExtras({
   watchedAt,
+  watchedPrecision = null,
   rewatchWorth,
   emotionTags = [],
   maxTags = 4,
   className = "",
 }: Props) {
-  const watched = formatWatchedAt(watchedAt);
+  const watched = formatWatchedAt(watchedAt, watchedPrecision);
   const rewatch = rewatchLabel(rewatchWorth);
   const tags = Array.isArray(emotionTags) ? emotionTags : [];
   const shown = tags.slice(0, maxTags);

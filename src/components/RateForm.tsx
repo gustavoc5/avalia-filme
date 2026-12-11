@@ -3,11 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { StarRating } from "@/components/StarRating";
+import { WatchedAtField } from "@/components/WatchedAtField";
 import { useProfile } from "@/components/ProfileProvider";
 import {
   EMOTION_TAGS,
   REWATCH_OPTIONS,
+  serializeWatchedPrecision,
   type RewatchWorth,
+  type WatchedPrecision,
 } from "@/lib/emotions";
 import { pushSearchHistory } from "@/lib/search-history";
 
@@ -22,6 +25,7 @@ type Props = {
   initialRating?: number;
   initialSummary?: string;
   initialWatchedAt?: string | null;
+  initialWatchedPrecision?: WatchedPrecision | null;
   initialRewatchWorth?: RewatchWorth | null;
   initialEmotionTags?: string[];
 };
@@ -36,6 +40,7 @@ export function RateForm({
   initialRating = 0,
   initialSummary = "",
   initialWatchedAt = "",
+  initialWatchedPrecision = null,
   initialRewatchWorth = null,
   initialEmotionTags = [],
 }: Props) {
@@ -45,6 +50,9 @@ export function RateForm({
   const [rating, setRating] = useState(initialRating || 3);
   const [summary, setSummary] = useState(initialSummary);
   const [watchedAt, setWatchedAt] = useState(initialWatchedAt ?? "");
+  const [watchedPrecision, setWatchedPrecision] = useState<WatchedPrecision | null>(
+    serializeWatchedPrecision(initialWatchedPrecision, initialWatchedAt),
+  );
   const [rewatchWorth, setRewatchWorth] = useState<RewatchWorth | "">(
     initialRewatchWorth ?? "",
   );
@@ -86,6 +94,7 @@ export function RateForm({
             rating,
             summary,
             watched_at: watchedAt || null,
+            watched_precision: watchedAt ? watchedPrecision : null,
             rewatch_worth: rewatchWorth || null,
             emotion_tags: emotionTags,
           }
@@ -99,6 +108,7 @@ export function RateForm({
             summary,
             genres,
             watched_at: watchedAt || null,
+            watched_precision: watchedAt ? watchedPrecision : null,
             rewatch_worth: rewatchWorth || null,
             emotion_tags: emotionTags,
           };
@@ -151,13 +161,14 @@ export function RateForm({
         {rating % 1 === 0 ? rating.toFixed(0) : rating.toFixed(1)} de 5
       </p>
 
-      <label htmlFor="watched_at">Quando assistiu</label>
-      <input
-        id="watched_at"
-        type="date"
-        className="rate-form__date"
+      <WatchedAtField
         value={watchedAt}
-        onChange={(e) => setWatchedAt(e.target.value)}
+        precision={watchedPrecision}
+        releaseYear={releaseYear}
+        onChange={({ date, precision }) => {
+          setWatchedAt(date);
+          setWatchedPrecision(precision);
+        }}
       />
 
       <fieldset className="rate-form__fieldset">

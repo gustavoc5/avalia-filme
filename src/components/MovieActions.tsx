@@ -9,7 +9,11 @@ import { RateForm } from "@/components/RateForm";
 import { RatingExtras } from "@/components/RatingExtras";
 import { WishlistButton } from "@/components/WishlistButton";
 import { useProfile } from "@/components/ProfileProvider";
-import { serializeWatchedAt, type RewatchWorth } from "@/lib/emotions";
+import {
+  serializeWatchedAt,
+  serializeWatchedPrecision,
+  type RewatchWorth,
+} from "@/lib/emotions";
 import { formatWhen, starsLabel } from "@/lib/format";
 import { getProfile, PROFILES, type ProfileId } from "@/lib/profiles";
 import type { CommentRow, RatingRow, WishlistRow } from "@/lib/types";
@@ -114,6 +118,7 @@ export function MovieActions({
                     )}
                     <RatingExtras
                       watchedAt={row.watched_at}
+                      watchedPrecision={row.watched_precision}
                       rewatchWorth={row.rewatch_worth as RewatchWorth | null}
                       emotionTags={row.emotion_tags}
                       maxTags={6}
@@ -151,6 +156,7 @@ export function MovieActions({
                 ) : null}
                 <RatingExtras
                   watchedAt={row.watched_at}
+                  watchedPrecision={row.watched_precision}
                   rewatchWorth={row.rewatch_worth as RewatchWorth | null}
                   emotionTags={row.emotion_tags}
                   maxTags={6}
@@ -212,6 +218,10 @@ export function MovieActions({
           initialRating={mine ? Number(mine.rating) : 3}
           initialSummary={mine?.summary ?? ""}
           initialWatchedAt={serializeWatchedAt(mine?.watched_at) ?? ""}
+          initialWatchedPrecision={serializeWatchedPrecision(
+            mine?.watched_precision,
+            mine?.watched_at,
+          )}
           initialRewatchWorth={
             (mine?.rewatch_worth as RewatchWorth | null) ?? null
           }

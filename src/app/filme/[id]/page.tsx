@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MovieActions } from "@/components/MovieActions";
+import { MovieOverview } from "@/components/MovieOverview";
 import { sql } from "@/lib/db";
 import { getMovie } from "@/lib/tmdb";
 import { tmdbBackdropUrl, tmdbPosterUrl, yearFromDate } from "@/lib/tmdb-shared";
-import { serializeWatchedAt } from "@/lib/emotions";
+import {
+  serializeWatchedAt,
+  serializeWatchedPrecision,
+} from "@/lib/emotions";
 import type { CommentRow, RatingRow, WishlistRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -74,9 +78,7 @@ export default async function FilmePage({ params }: Props) {
                 : ""}
             </p>
             {movie.tagline ? <p>{movie.tagline}</p> : null}
-            <p className="movie-hero__overview">
-              {movie.overview || "Sem sinopse."}
-            </p>
+            <MovieOverview text={movie.overview || ""} />
           </div>
         </div>
       </section>
@@ -91,6 +93,10 @@ export default async function FilmePage({ params }: Props) {
           ...row,
           rating: String(row.rating),
           watched_at: serializeWatchedAt(row.watched_at),
+          watched_precision: serializeWatchedPrecision(
+            row.watched_precision,
+            row.watched_at,
+          ),
           rewatch_worth: row.rewatch_worth ?? null,
           emotion_tags: Array.isArray(row.emotion_tags) ? row.emotion_tags : [],
           created_at: String(row.created_at),

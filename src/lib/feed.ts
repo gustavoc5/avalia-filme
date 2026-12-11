@@ -1,6 +1,8 @@
 import {
   serializeWatchedAt,
+  serializeWatchedPrecision,
   type RewatchWorth,
+  type WatchedPrecision,
 } from "@/lib/emotions";
 import { PROFILES, type ProfileId } from "@/lib/profiles";
 import type { RatingRow } from "@/lib/types";
@@ -14,6 +16,7 @@ export type FeedRating = {
   rating: string;
   summary: string | null;
   watched_at: string | null;
+  watched_precision: WatchedPrecision | null;
   rewatch_worth: RewatchWorth | null;
   emotion_tags: string[];
   created_at: string;
@@ -51,6 +54,10 @@ export function serializeFeedRow(row: RatingRow): FeedMovieInput {
     rating: String(row.rating),
     summary: row.summary,
     watched_at: serializeWatchedAt(row.watched_at),
+    watched_precision: serializeWatchedPrecision(
+      row.watched_precision,
+      row.watched_at,
+    ),
     rewatch_worth: (row.rewatch_worth as RewatchWorth | null) ?? null,
     emotion_tags: Array.isArray(row.emotion_tags) ? row.emotion_tags : [],
     created_at:
@@ -93,6 +100,7 @@ export function buildFeedGroups(rows: FeedMovieInput[]): FeedMovieGroup[] {
       rating: row.rating,
       summary: row.summary,
       watched_at: row.watched_at,
+      watched_precision: row.watched_precision,
       rewatch_worth: row.rewatch_worth,
       emotion_tags: row.emotion_tags,
       created_at: row.created_at,

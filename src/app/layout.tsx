@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { AppShell } from "@/components/AppShell";
+import { HideNetlifyBadge } from "@/components/HideNetlifyBadge";
 import "./globals.css";
 
 const display = localFont({
@@ -45,6 +46,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR">
       <body className={`${display.variable} ${body.variable} antialiased`}>
+        <HideNetlifyBadge />
         <div className="page-shell">
           <AppShell>{children}</AppShell>
         </div>

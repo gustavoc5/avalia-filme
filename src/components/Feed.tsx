@@ -185,6 +185,7 @@ export function Feed({ rows, likes }: Props) {
                   <RatingExtras
                     className="feed-item__extras"
                     watchedAt={item.watched_at}
+                    watchedPrecision={item.watched_precision}
                     rewatchWorth={item.rewatch_worth}
                     emotionTags={item.emotion_tags}
                     maxTags={4}

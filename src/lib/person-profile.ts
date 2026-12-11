@@ -1,4 +1,8 @@
 import { sql } from "@/lib/db";
+import {
+  serializeWatchedPrecision,
+  type WatchedPrecision,
+} from "@/lib/emotions";
 import { getProfile, type ProfileId } from "@/lib/profiles";
 import type { RatingRow } from "@/lib/types";
 
@@ -11,6 +15,7 @@ export type PersonFilm = {
   rating: number;
   summary: string | null;
   watched_at: string | null;
+  watched_precision: WatchedPrecision | null;
   rewatch_worth: string | null;
   emotion_tags: string[];
   updated_at: string;
@@ -60,6 +65,10 @@ export async function loadPersonProfile(
     rating: Number(row.rating),
     summary: row.summary,
     watched_at: serializeDate(row.watched_at),
+    watched_precision: serializeWatchedPrecision(
+      row.watched_precision,
+      row.watched_at,
+    ),
     rewatch_worth: row.rewatch_worth ?? null,
     emotion_tags: Array.isArray(row.emotion_tags) ? row.emotion_tags : [],
     updated_at:

@@ -15,6 +15,7 @@ export type RatingRow = {
   summary: string | null;
   genres?: RatingGenre[] | null;
   watched_at?: string | Date | null;
+  watched_precision?: "day" | "month" | "year" | null;
   rewatch_worth?: "sim" | "talvez" | "nao" | null;
   emotion_tags?: string[] | null;
   created_at: string | Date;

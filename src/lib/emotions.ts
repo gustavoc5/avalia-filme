@@ -62,13 +62,36 @@ export function rewatchLabel(
   return found ? `Reassistir: ${found.label}` : null;
 }
 
-/** Compact date for feed/detail (dd/mm/aaaa). */
-export function formatWatchedAt(value: string | Date | null | undefined): string | null {
+export const WATCHED_PRECISIONS = ["day", "month", "year"] as const;
+export type WatchedPrecision = (typeof WATCHED_PRECISIONS)[number];
+
+const WATCHED_PRECISION_SET = new Set<string>(WATCHED_PRECISIONS);
+
+export const MONTH_LABELS_SHORT = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+] as const;
+
+export function isWatchedPrecision(value: unknown): value is WatchedPrecision {
+  return typeof value === "string" && WATCHED_PRECISION_SET.has(value);
+}
+
+export function normalizeWatchedPrecision(
+  value: unknown,
+): WatchedPrecision | null {
   if (value == null || value === "") return null;
-  const raw = typeof value === "string" ? value.slice(0, 10) : value.toISOString().slice(0, 10);
-  const [y, m, d] = raw.split("-");
-  if (!y || !m || !d) return null;
-  return `Assistiu ${d}/${m}/${y}`;
+  const raw = String(value).trim().toLowerCase();
+  return isWatchedPrecision(raw) ? raw : null;
 }
 
 export function serializeWatchedAt(
@@ -77,5 +100,80 @@ export function serializeWatchedAt(
   if (value == null || value === "") return null;
   if (typeof value === "string") return value.slice(0, 10);
   if (Number.isNaN(value.getTime())) return null;
-  return value.toISOString().slice(0, 10);
+  // Prefer local calendar date — watched_at is a DATE, not a timestamptz.
+  const y = value.getFullYear();
+  const m = String(value.getMonth() + 1).padStart(2, "0");
+  const d = String(value.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function serializeWatchedPrecision(
+  value: unknown,
+  watchedAt?: string | Date | null,
+): WatchedPrecision | null {
+  const normalized = normalizeWatchedPrecision(value);
+  if (normalized) return normalized;
+  // Legacy rows: treat stored date as full-day precision.
+  return serializeWatchedAt(watchedAt) ? "day" : null;
+}
+
+export function daysInMonth(year: number, month: number): number {
+  return new Date(year, month, 0).getDate();
+}
+
+/** Normalize UI parts into a DATE-compatible YYYY-MM-DD for Postgres. */
+export function packWatchedAt(
+  precision: WatchedPrecision,
+  year: number,
+  month = 1,
+  day = 1,
+): string {
+  const y = Math.trunc(year);
+  const m =
+    precision === "year" ? 1 : Math.min(12, Math.max(1, Math.trunc(month)));
+  const maxDay = daysInMonth(y, m);
+  const d =
+    precision === "day"
+      ? Math.min(maxDay, Math.max(1, Math.trunc(day)))
+      : 1;
+  return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+export function parseWatchedParts(
+  value: string | Date | null | undefined,
+  precision: WatchedPrecision | null | undefined,
+): {
+  year: number;
+  month: number;
+  day: number;
+  precision: WatchedPrecision | null;
+} {
+  const raw = serializeWatchedAt(value);
+  const prec = serializeWatchedPrecision(precision, raw);
+  if (!raw) {
+    return { year: 0, month: 0, day: 0, precision: prec };
+  }
+  const [ys, ms, ds] = raw.split("-");
+  return {
+    year: Number(ys) || 0,
+    month: Number(ms) || 0,
+    day: Number(ds) || 0,
+    precision: prec,
+  };
+}
+
+/** Compact date for feed/detail — respects day / month / year precision. */
+export function formatWatchedAt(
+  value: string | Date | null | undefined,
+  precision?: WatchedPrecision | string | null,
+): string | null {
+  const parts = parseWatchedParts(value, normalizeWatchedPrecision(precision));
+  if (!parts.year || !parts.precision) return null;
+  if (parts.precision === "year") return `Assistiu ${parts.year}`;
+  const monthLabel =
+    MONTH_LABELS_SHORT[parts.month - 1] ?? String(parts.month).padStart(2, "0");
+  if (parts.precision === "month") {
+    return `Assistiu ${monthLabel}/${parts.year}`;
+  }
+  return `Assistiu ${String(parts.day).padStart(2, "0")}/${String(parts.month).padStart(2, "0")}/${parts.year}`;
 }

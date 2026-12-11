@@ -140,6 +140,7 @@ export default async function PerfilPage({ params }: Props) {
                     ) : null}
                     <RatingExtras
                       watchedAt={film.watched_at}
+                      watchedPrecision={film.watched_precision}
                       rewatchWorth={film.rewatch_worth as RewatchWorth | null}
                       emotionTags={film.emotion_tags}
                       maxTags={4}
