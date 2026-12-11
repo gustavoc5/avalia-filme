@@ -1,5 +1,9 @@
 import { clientKey, rateLimit } from "@/lib/rate-limit";
-import { getNowPlaying, getPopular } from "@/lib/tmdb";
+import {
+  excludeMovieIds,
+  getNowPlaying,
+  getTrendingWeek,
+} from "@/lib/tmdb";
 
 export async function GET(request: Request) {
   const limited = await rateLimit(
@@ -17,16 +21,19 @@ export async function GET(request: Request) {
     );
   }
 
-  const [nowPlaying, popular] = await Promise.all([
+  const [nowPlaying, trending] = await Promise.all([
     getNowPlaying(),
-    getPopular(),
+    getTrendingWeek(),
   ]);
+
+  const nowIds = nowPlaying.results.map((m) => m.id);
+  const popular = excludeMovieIds(trending.results, nowIds, 12);
 
   return Response.json(
     {
       nowPlaying: nowPlaying.results,
-      popular: popular.results,
-      sample: nowPlaying.sample || popular.sample,
+      popular,
+      sample: nowPlaying.sample || trending.sample,
     },
     { headers: { "cache-control": "private, max-age=120" } },
   );

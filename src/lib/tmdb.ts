@@ -172,34 +172,45 @@ export async function searchMovies(
   };
 }
 
+type MovieListPath =
+  | "movie/now_playing"
+  | "movie/popular"
+  | "trending/movie/week";
+
+function sampleList(
+  which: "now" | "trend",
+): { results: TmdbMovieSummary[]; sample: boolean } {
+  const half = SAMPLE_MOVIES.filter((_, i) =>
+    which === "now" ? i % 2 === 0 : i % 2 === 1,
+  ).map((m) => ({ ...m, sample: true as const }));
+  return { results: half, sample: true };
+}
+
 async function fetchMovieList(
-  path: "movie/now_playing" | "movie/popular",
+  path: MovieListPath,
+  limit = 12,
 ): Promise<{ results: TmdbMovieSummary[]; sample: boolean }> {
   const key = apiKey();
   if (!key) {
-    return {
-      results: SAMPLE_MOVIES.map((m) => ({ ...m, sample: true })),
-      sample: true,
-    };
+    return sampleList(path.includes("trending") ? "trend" : "now");
   }
 
   const url = new URL(`https://api.themoviedb.org/3/${path}`);
   url.searchParams.set("api_key", key);
   url.searchParams.set("language", "pt-BR");
   url.searchParams.set("page", "1");
-  url.searchParams.set("region", "BR");
+  if (path.startsWith("movie/")) {
+    url.searchParams.set("region", "BR");
+  }
 
   const res = await fetch(url.toString(), { next: { revalidate: 300 } });
   if (!res.ok) {
-    return {
-      results: SAMPLE_MOVIES.map((m) => ({ ...m, sample: true })),
-      sample: true,
-    };
+    return sampleList(path.includes("trending") ? "trend" : "now");
   }
   const data = (await res.json()) as { results?: Record<string, unknown>[] };
   return {
     results: (data.results ?? [])
-      .slice(0, 12)
+      .slice(0, limit)
       .map((r) => normalizeSummary(r, false, "movie")),
     sample: false,
   };
@@ -209,14 +220,38 @@ export async function getNowPlaying(): Promise<{
   results: TmdbMovieSummary[];
   sample: boolean;
 }> {
-  return fetchMovieList("movie/now_playing");
+  return fetchMovieList("movie/now_playing", 12);
+}
+
+/** Weekly trending — usually more distinct from theatrical now_playing. */
+export async function getTrendingWeek(): Promise<{
+  results: TmdbMovieSummary[];
+  sample: boolean;
+}> {
+  return fetchMovieList("trending/movie/week", 24);
 }
 
 export async function getPopular(): Promise<{
   results: TmdbMovieSummary[];
   sample: boolean;
 }> {
-  return fetchMovieList("movie/popular");
+  return fetchMovieList("movie/popular", 12);
+}
+
+/** Drop ids already shown in another rail; keep order of `list`. */
+export function excludeMovieIds(
+  list: TmdbMovieSummary[],
+  exclude: Iterable<number>,
+  limit = 12,
+): TmdbMovieSummary[] {
+  const blocked = new Set(exclude);
+  const out: TmdbMovieSummary[] = [];
+  for (const movie of list) {
+    if (blocked.has(movie.id)) continue;
+    out.push(movie);
+    if (out.length >= limit) break;
+  }
+  return out;
 }
 
 export async function getMovie(

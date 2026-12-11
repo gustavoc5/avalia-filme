@@ -4,6 +4,14 @@ export function formatRating(value: string | number): string {
   return n % 1 === 0 ? n.toFixed(0) : n.toFixed(1);
 }
 
+/** TMDB score is 0–10. Returns null when missing / not useful to show. */
+export function formatTmdbScore(
+  value: number | null | undefined,
+): string | null {
+  if (value == null || !Number.isFinite(value) || value <= 0) return null;
+  return value % 1 === 0 ? value.toFixed(0) : value.toFixed(1);
+}
+
 export function formatWhen(value: string | Date): string {
   const d = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(d.getTime())) return "";

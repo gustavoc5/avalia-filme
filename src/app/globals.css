@@ -40,7 +40,7 @@ html {
 body {
   margin: 0;
   min-height: 100%;
-  min-height: 100dvh;
+  min-height: 100svh;
   overflow-x: hidden;
   background: var(--ink);
   color: var(--cream);
@@ -90,7 +90,7 @@ select {
 
 .page-shell {
   min-height: 100%;
-  min-height: 100dvh;
+  min-height: 100svh;
   position: relative;
   isolation: isolate;
   width: 100%;
@@ -100,7 +100,7 @@ select {
 
 .page-shell::before {
   content: "";
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: -1;
@@ -112,13 +112,14 @@ select {
 
 .page-shell::after {
   content: "";
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  opacity: 0.07;
+  opacity: 0.045;
   background-image: var(--grain);
-  mix-blend-mode: soft-light;
+  /* Avoid mix-blend on mobile scroll; soft-light forced every frame. */
+  mix-blend-mode: normal;
 }
 
 .site-header {
@@ -136,11 +137,11 @@ select {
     0.75rem
     var(--page-x);
   border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(10px);
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(12, 11, 10, 0.82);
+  /* Solid-ish fill: backdrop-filter on sticky is a common mobile scroll jank source. */
+  background: rgba(12, 11, 10, 0.94);
   animation: drop-in 0.6s ease both;
   width: 100%;
 }
@@ -269,7 +270,7 @@ select {
 }
 
 .profile-gate {
-  min-height: 100dvh;
+  min-height: 100svh;
   display: grid;
   place-items: center;
   padding:
@@ -400,13 +401,17 @@ select {
 
 .hero {
   position: relative;
-  min-height: min(78dvh, 640px);
+  /* Shorter on mobile so the landscape desktop photo is not over-cropped. */
+  min-height: min(52svh, 420px);
+  aspect-ratio: 16 / 11;
+  max-height: min(62svh, 480px);
   display: grid;
   align-items: end;
   overflow: hidden;
   padding: 0;
   width: 100%;
   background: #0c0b0a;
+  contain: paint;
 }
 
 .hero__media {
@@ -419,9 +424,9 @@ select {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 35%;
-  transform: scale(1.03);
-  animation: slow-drift 22s ease-in-out infinite alternate;
+  object-position: center 42%;
+  transform: scale(1.02);
+  /* Drift only on fine pointers; continuous transform + scroll janks on phones. */
 }
 
 .hero__backdrop {
@@ -462,9 +467,9 @@ select {
   position: relative;
   z-index: 1;
   padding:
-    3.25rem
+    1.75rem
     var(--page-xr)
-    max(2.25rem, env(safe-area-inset-bottom, 0px))
+    max(1.5rem, env(safe-area-inset-bottom, 0px))
     var(--page-x);
   max-width: 42rem;
   width: 100%;
@@ -473,7 +478,7 @@ select {
 
 .hero__brand {
   font-family: var(--font-display), sans-serif;
-  font-size: clamp(2.75rem, 14vw, 5.8rem);
+  font-size: clamp(2.2rem, 11vw, 5.8rem);
   line-height: 0.92;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -755,6 +760,7 @@ a.btn-secondary {
 .feed-item__poster,
 .film-row__poster,
 .search-result__poster {
+  position: relative;
   width: 56px;
   height: 84px;
   overflow: hidden;
@@ -765,6 +771,35 @@ a.btn-secondary {
     0 1px 2px rgba(0, 0, 0, 0.22),
     0 8px 18px rgba(0, 0, 0, 0.18);
   flex-shrink: 0;
+}
+
+.tmdb-score {
+  position: absolute;
+  top: 0.28rem;
+  right: 0.28rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.55rem;
+  padding: 0.18rem 0.32rem;
+  border-radius: 0.28rem;
+  background: rgba(12, 11, 10, 0.82);
+  border: 1px solid rgba(232, 165, 75, 0.35);
+  color: var(--amber);
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.tmdb-score--md {
+  top: 0.4rem;
+  right: 0.4rem;
+  min-width: 1.85rem;
+  padding: 0.26rem 0.4rem;
+  font-size: 0.9rem;
 }
 
 .feed-item__poster img,
@@ -1132,6 +1167,7 @@ a.btn-secondary {
 }
 
 .movie-hero__poster {
+  position: relative;
   width: 96px;
   height: 144px;
   border-radius: 0.65rem;
@@ -1566,7 +1602,24 @@ a.btn-secondary {
     transform: scale(1.04) translate3d(0, 0, 0);
   }
   to {
-    transform: scale(1.08) translate3d(-1.5%, 1%, 0);
+    transform: scale(1.07) translate3d(-1%, 0.6%, 0);
+  }
+}
+
+/* Desktop-only ken burns: avoid fighting touch scroll compositing. */
+@media (hover: hover) and (pointer: fine) {
+  .hero__photo {
+    animation: slow-drift 22s ease-in-out infinite alternate;
+  }
+
+  .page-shell::after {
+    opacity: 0.07;
+    mix-blend-mode: soft-light;
+  }
+
+  .site-header {
+    background: rgba(12, 11, 10, 0.82);
+    backdrop-filter: blur(10px);
   }
 }
 
@@ -1651,11 +1704,14 @@ a.btn-secondary {
   }
 
   .hero {
-    min-height: min(88vh, 760px);
+    aspect-ratio: auto;
+    max-height: none;
+    min-height: min(88svh, 760px);
   }
 
   .hero__photo {
     object-position: center 42%;
+    transform: scale(1.04);
   }
 
   .hero__content {
@@ -2077,6 +2133,7 @@ a.btn-secondary {
 }
 
 .search-rail__poster {
+  position: relative;
   display: block;
   width: 6.5rem;
   height: 9.75rem;

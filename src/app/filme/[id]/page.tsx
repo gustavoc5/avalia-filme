@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MovieActions } from "@/components/MovieActions";
 import { MovieOverview } from "@/components/MovieOverview";
+import { TmdbScoreBadge } from "@/components/TmdbScoreBadge";
 import { sql } from "@/lib/db";
 import { getMovie } from "@/lib/tmdb";
 import { tmdbBackdropUrl, tmdbPosterUrl, yearFromDate } from "@/lib/tmdb-shared";
@@ -65,6 +66,7 @@ export default async function FilmePage({ params }: Props) {
             ) : (
               <span className="poster-fallback">sem arte</span>
             )}
+            <TmdbScoreBadge score={movie.vote_average} size="md" />
           </div>
           <div className="movie-hero__copy">
             <h1>{movie.title}</h1>

@@ -8,6 +8,7 @@ export type SearchHistoryItem = {
   title: string;
   poster_path: string | null;
   release_date: string;
+  vote_average?: number;
   at: number;
 };
 
@@ -33,7 +34,10 @@ export function readSearchHistory(): SearchHistoryItem[] {
 }
 
 export function pushSearchHistory(
-  movie: Pick<TmdbMovieSummary, "id" | "title" | "poster_path" | "release_date">,
+  movie: Pick<
+    TmdbMovieSummary,
+    "id" | "title" | "poster_path" | "release_date" | "vote_average"
+  >,
 ): SearchHistoryItem[] {
   if (typeof window === "undefined") return [];
   const next: SearchHistoryItem = {
@@ -41,6 +45,10 @@ export function pushSearchHistory(
     title: movie.title,
     poster_path: movie.poster_path ?? null,
     release_date: movie.release_date ?? "",
+    vote_average:
+      typeof movie.vote_average === "number" && Number.isFinite(movie.vote_average)
+        ? movie.vote_average
+        : undefined,
     at: Date.now(),
   };
   const prev = readSearchHistory().filter((item) => item.id !== next.id);

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
+import { TmdbScoreBadge } from "@/components/TmdbScoreBadge";
 import { WishlistButton } from "@/components/WishlistButton";
 import {
   pushSearchHistory,
@@ -20,7 +21,10 @@ type HighlightState = {
 };
 
 function rememberMovie(
-  movie: Pick<TmdbMovieSummary, "id" | "title" | "poster_path" | "release_date">,
+  movie: Pick<
+    TmdbMovieSummary,
+    "id" | "title" | "poster_path" | "release_date" | "vote_average"
+  >,
   setHistory: (items: SearchHistoryItem[]) => void,
 ) {
   setHistory(pushSearchHistory(movie));
@@ -76,6 +80,7 @@ function MovieRow({
           ) : (
             <span className="poster-fallback">sem arte</span>
           )}
+          <TmdbScoreBadge score={movie.vote_average} />
         </span>
         <span className="search-result__meta">
           <strong>{movie.title}</strong>
@@ -125,6 +130,7 @@ function HistoryRail({
                   ) : (
                     <span className="poster-fallback">sem arte</span>
                   )}
+                  <TmdbScoreBadge score={item.vote_average} />
                 </span>
                 <span className="search-rail__title">{item.title}</span>
                 <span className="search-rail__year">{year || "-"}</span>
@@ -180,6 +186,7 @@ function HighlightRail({
                     ) : (
                       <span className="poster-fallback">sem arte</span>
                     )}
+                    <TmdbScoreBadge score={movie.vote_average} />
                   </span>
                   <span className="search-rail__title">{movie.title}</span>
                   <span className="search-rail__year">{year || "-"}</span>
@@ -285,7 +292,10 @@ export function SearchBox() {
   const showIdle = query.trim().length < 2;
 
   function remember(
-    movie: Pick<TmdbMovieSummary, "id" | "title" | "poster_path" | "release_date">,
+    movie: Pick<
+      TmdbMovieSummary,
+      "id" | "title" | "poster_path" | "release_date" | "vote_average"
+    >,
   ) {
     rememberMovie(movie, setHistory);
   }
@@ -339,8 +349,8 @@ export function SearchBox() {
             onOpen={remember}
           />
           <HighlightRail
-            title="Populares"
-            subtitle="Em alta no TMDB"
+            title="Em alta"
+            subtitle="Tendência da semana"
             movies={highlights.popular}
             onOpen={remember}
           />
