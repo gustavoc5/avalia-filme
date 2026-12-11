@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { CommentForm } from "@/components/CommentForm";
+import { CommentActions } from "@/components/CommentActions";
 import { DeleteRatingButton } from "@/components/DeleteRatingButton";
 import { EditRatingButton } from "@/components/EditRatingButton";
 import { EmptyState } from "@/components/EmptyState";
@@ -46,6 +48,32 @@ export function MovieActions({
   const mineWish = profile
     ? wishlist.some((w) => w.profile_id === profile.id)
     : false;
+  const [rateOpen, setRateOpen] = useState(() => !mine);
+
+  useEffect(() => {
+    setRateOpen(!mine);
+  }, [mine?.id, profile?.id]);
+
+  useEffect(() => {
+    function syncHash() {
+      if (window.location.hash === "#avaliar") setRateOpen(true);
+    }
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
+
+  function openRateForm() {
+    setRateOpen(true);
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById("avaliar");
+      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const focusable = el?.querySelector<HTMLElement>(
+        "button, textarea, input",
+      );
+      focusable?.focus({ preventScroll: true });
+    });
+  }
 
   const byProfile = new Map(ratings.map((r) => [r.user_sub, r]));
   const ordered = PROFILES.map((p) => ({
@@ -76,7 +104,11 @@ export function MovieActions({
         ) : null}
       </div>
 
-      <section className="compare-block" aria-label="Notas do grupo">
+      <section
+        id="notas"
+        className="compare-block"
+        aria-label="Notas do grupo"
+      >
         <div className="section__head">
           <div>
             <h2>Notas lado a lado</h2>
@@ -127,7 +159,10 @@ export function MovieActions({
                       {formatWhen(row.updated_at)}
                     </p>
                     <div className="rating-own-actions">
-                      <EditRatingButton ownerSub={row.user_sub} />
+                      <EditRatingButton
+                        ownerSub={row.user_sub}
+                        onEdit={openRateForm}
+                      />
                       <DeleteRatingButton
                         ratingId={row.id}
                         tmdbId={tmdbId}
@@ -198,7 +233,11 @@ export function MovieActions({
                     {formatWhen(row.created_at)}
                   </span>
                 </div>
-                <p>{row.body}</p>
+                <CommentActions
+                  commentId={row.id}
+                  ownerSub={row.user_sub}
+                  body={row.body}
+                />
               </li>
             ))}
           </ul>
@@ -206,30 +245,46 @@ export function MovieActions({
         <CommentForm tmdbId={tmdbId} />
       </section>
 
-      <section className="movie-screen__rate panel-block">
-        <RateForm
-          key={`rate-${profile?.id ?? "none"}-${mine?.id ?? "new"}`}
-          tmdbId={tmdbId}
-          title={title}
-          posterPath={posterPath}
-          releaseYear={releaseYear}
-          genres={genres}
-          ratingId={mine?.id ?? null}
-          initialRating={mine ? Number(mine.rating) : 3}
-          initialSummary={mine?.summary ?? ""}
-          initialWatchedAt={serializeWatchedAt(mine?.watched_at) ?? ""}
-          initialWatchedPrecision={serializeWatchedPrecision(
-            mine?.watched_precision,
-            mine?.watched_at,
-          )}
-          initialRewatchWorth={
-            (mine?.rewatch_worth as RewatchWorth | null) ?? null
-          }
-          initialEmotionTags={
-            Array.isArray(mine?.emotion_tags) ? mine.emotion_tags : []
-          }
-        />
-      </section>
+      {mine && !rateOpen ? (
+        <p className="movie-screen__rate-hint muted">
+          Sua nota já está nas cartas acima.{" "}
+          <button
+            type="button"
+            className="text-link-btn"
+            onClick={openRateForm}
+          >
+            Editar de novo
+          </button>
+        </p>
+      ) : null}
+
+      {rateOpen || !mine ? (
+        <section className="movie-screen__rate panel-block">
+          <RateForm
+            key={`rate-${profile?.id ?? "none"}-${mine?.id ?? "new"}`}
+            tmdbId={tmdbId}
+            title={title}
+            posterPath={posterPath}
+            releaseYear={releaseYear}
+            genres={genres}
+            ratingId={mine?.id ?? null}
+            initialRating={mine ? Number(mine.rating) : 0}
+            initialSummary={mine?.summary ?? ""}
+            initialWatchedAt={serializeWatchedAt(mine?.watched_at) ?? ""}
+            initialWatchedPrecision={serializeWatchedPrecision(
+              mine?.watched_precision,
+              mine?.watched_at,
+            )}
+            initialRewatchWorth={
+              (mine?.rewatch_worth as RewatchWorth | null) ?? null
+            }
+            initialEmotionTags={
+              Array.isArray(mine?.emotion_tags) ? mine.emotion_tags : []
+            }
+            onSaved={() => setRateOpen(false)}
+          />
+        </section>
+      ) : null}
     </div>
   );
 }

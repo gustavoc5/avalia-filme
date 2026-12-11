@@ -5,8 +5,6 @@ import { isProfileId } from "@/lib/profiles";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { WishlistRow } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
-
 export async function GET(request: Request) {
   const limited = await rateLimit(
     clientKey(request, "wishlist-get"),

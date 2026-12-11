@@ -2,8 +2,6 @@ import { FilmsPage } from "@/components/FilmsPage";
 import { sql } from "@/lib/db";
 import type { FilmGroupRow, FilmListItem } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
-
 type WishlistAgg = {
   tmdb_id: number;
   profiles: string[] | null;

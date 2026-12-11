@@ -1,8 +1,6 @@
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { searchMovies } from "@/lib/tmdb";
 
-export const dynamic = "force-dynamic";
-
 export async function GET(request: Request) {
   const limited = await rateLimit(clientKey(request, "tmdb-search"), 30, 60_000);
   if (!limited.ok) {

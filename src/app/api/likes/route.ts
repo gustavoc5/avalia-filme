@@ -5,8 +5,6 @@ import { normalizeReaction } from "@/lib/likes";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { RatingLikeRow } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
-
 export async function GET(request: Request) {
   const limited = await rateLimit(clientKey(request, "likes-get"), 60, 60_000);
   if (!limited.ok) {

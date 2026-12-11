@@ -175,7 +175,7 @@ export function WatchedAtField({
 
       <p className="watched-at-field__hint muted">
         {mode === "year"
-          ? "Só o ano — útil para filmes antigos."
+          ? "Só o ano, útil para filmes antigos."
           : mode === "month"
             ? "Mês e ano, sem dia exato."
             : "Data completa (dia, mês e ano)."}

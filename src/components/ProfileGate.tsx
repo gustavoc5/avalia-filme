@@ -22,7 +22,7 @@ export function ProfileGate({ children }: { children: ReactNode }) {
           <p className="profile-gate__eyebrow">Movie Box</p>
           <h1>Você é quem?</h1>
           <p className="profile-gate__lead">
-            Link do grupo no celular. Escolha seu nome — sem conta e sem PIN.
+            Link do grupo no celular. Escolha seu nome, sem conta e sem PIN.
             Confiança do trio.
           </p>
           <ul className="profile-picker" role="list" aria-label="Nome">

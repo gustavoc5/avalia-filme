@@ -13,8 +13,6 @@ import { normalizeGenres } from "@/lib/metrics";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { RatingRow } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
-
 function parseWatchedFields(body: Record<string, unknown>): {
   watchedAt: string | null;
   watchedPrecision: WatchedPrecision | null;

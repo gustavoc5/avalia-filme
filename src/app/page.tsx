@@ -4,8 +4,6 @@ import { sql } from "@/lib/db";
 import { serializeFeedRow } from "@/lib/feed";
 import type { RatingLikeRow, RatingRow } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
-
 export default async function HomePage() {
   const ratings = await sql<RatingRow>(
     `select * from ratings order by created_at desc limit 80`,
@@ -52,7 +50,7 @@ export default async function HomePage() {
         <div className="hero__content">
           <h1 className="hero__brand">Movie Box</h1>
           <p className="hero__lead">
-            Notas curtas do grupo — busque, avalie, compare.
+            Notas curtas do grupo: busque, avalie, compare.
           </p>
           <div className="hero__actions">
             <Link href="/buscar" className="btn-primary">

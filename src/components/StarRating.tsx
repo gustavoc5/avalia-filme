@@ -15,7 +15,9 @@ export function StarRating({ value, onChange, size = "md" }: Props) {
     <div
       className={`star-rating star-rating--${size}`}
       role={interactive ? "radiogroup" : "img"}
-      aria-label={`Nota ${value} de 5`}
+      aria-label={
+        value >= 0.5 ? `Nota ${value} de 5` : "Escolha uma nota de 0,5 a 5"
+      }
     >
       {STEPS.filter((s) => s % 1 === 0).map((full) => {
         const filled = value >= full;

@@ -9,7 +9,6 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <Link href="/" className="brand-mark" aria-label="Movie Box início">
-        <span className="brand-mark__box">MB</span>
         <span className="brand-mark__name">Movie Box</span>
       </Link>
       <nav className="site-nav" aria-label="Principal">

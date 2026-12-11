@@ -79,7 +79,7 @@ function MovieRow({
         </span>
         <span className="search-result__meta">
           <strong>{movie.title}</strong>
-          <span>{year || "Ano —"}</span>
+          <span>{year || "Sem ano"}</span>
         </span>
       </Link>
       <ResultActions movie={movie} onOpen={onOpen} />
@@ -127,7 +127,7 @@ function HistoryRail({
                   )}
                 </span>
                 <span className="search-rail__title">{item.title}</span>
-                <span className="search-rail__year">{year || "—"}</span>
+                <span className="search-rail__year">{year || "-"}</span>
               </Link>
             </li>
           );
@@ -182,7 +182,7 @@ function HighlightRail({
                     )}
                   </span>
                   <span className="search-rail__title">{movie.title}</span>
-                  <span className="search-rail__year">{year || "—"}</span>
+                  <span className="search-rail__year">{year || "-"}</span>
                 </Link>
                 <div className="search-rail__actions">
                   <Link

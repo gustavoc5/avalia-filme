@@ -8,8 +8,6 @@ import { loadPersonProfile } from "@/lib/person-profile";
 import { tmdbPosterUrl } from "@/lib/tmdb-shared";
 import type { RewatchWorth } from "@/lib/emotions";
 
-export const dynamic = "force-dynamic";
-
 type Props = {
   params: Promise<{ id: string }>;
 };
@@ -34,7 +32,7 @@ export default async function PerfilPage({ params }: Props) {
                   stats.filmCount === 1 ? "filme" : "filmes"
                 } · média ${
                   stats.avgRating == null
-                    ? "—"
+                    ? "-"
                     : starsLabel(stats.avgRating)
                 }`}
           </p>
@@ -58,7 +56,7 @@ export default async function PerfilPage({ params }: Props) {
         <div className="person-stats__card">
           <p className="person-stats__label">Média</p>
           <p className="person-stats__value">
-            {stats.avgRating == null ? "—" : formatRating(stats.avgRating)}
+            {stats.avgRating == null ? "-" : formatRating(stats.avgRating)}
             {stats.avgRating != null ? "★" : ""}
           </p>
         </div>

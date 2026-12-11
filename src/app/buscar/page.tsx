@@ -6,7 +6,7 @@ export default function BuscarPage() {
       <div className="section__head">
         <div>
           <h1>Buscar</h1>
-          <p>Recentes, em cartaz e populares — ou digite o nome.</p>
+          <p>Recentes, em cartaz e populares, ou digite o nome.</p>
         </div>
       </div>
       <SearchBox />

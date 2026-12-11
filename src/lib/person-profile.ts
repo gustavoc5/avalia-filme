@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
 import {
+  serializeWatchedAt,
   serializeWatchedPrecision,
   type WatchedPrecision,
 } from "@/lib/emotions";
@@ -35,13 +36,6 @@ export type PersonProfileStats = {
   topEmotions: EmotionStat[];
 };
 
-function serializeDate(value: string | Date | null | undefined): string | null {
-  if (value == null || value === "") return null;
-  if (typeof value === "string") return value.slice(0, 10);
-  if (Number.isNaN(value.getTime())) return null;
-  return value.toISOString().slice(0, 10);
-}
-
 export async function loadPersonProfile(
   profileId: ProfileId,
 ): Promise<PersonProfileStats | null> {
@@ -64,7 +58,7 @@ export async function loadPersonProfile(
     release_year: row.release_year,
     rating: Number(row.rating),
     summary: row.summary,
-    watched_at: serializeDate(row.watched_at),
+    watched_at: serializeWatchedAt(row.watched_at),
     watched_precision: serializeWatchedPrecision(
       row.watched_precision,
       row.watched_at,

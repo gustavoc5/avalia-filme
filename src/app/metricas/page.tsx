@@ -11,8 +11,6 @@ import {
 } from "@/lib/metrics";
 import { tmdbPosterUrl } from "@/lib/tmdb-shared";
 
-export const dynamic = "force-dynamic";
-
 type Props = {
   searchParams: Promise<{ periodo?: string }>;
 };
@@ -62,7 +60,7 @@ export default async function MetricasPage({ searchParams }: Props) {
       <section className="metrics-card" aria-label="Média do grupo">
         <p className="metrics-card__label">Média de estrelas</p>
         <p className="metrics-card__value">
-          {avg.avg == null ? "—" : starsLabel(avg.avg)}
+          {avg.avg == null ? "-" : starsLabel(avg.avg)}
         </p>
         <p className="metrics-card__meta">
           {avg.count === 0
@@ -111,7 +109,7 @@ export default async function MetricasPage({ searchParams }: Props) {
                       <strong>{film.title}</strong>
                     </Link>
                     <span>
-                      {film.release_year || "Ano —"} · {film.rating_count}{" "}
+                      {film.release_year || "Sem ano"} · {film.rating_count}{" "}
                       {Number(film.rating_count) === 1 ? "nota" : "notas"}
                     </span>
                   </div>

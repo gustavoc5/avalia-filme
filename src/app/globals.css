@@ -50,7 +50,7 @@ body {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Free-plan Netlify edge HUD ("Powered by Netlify") — hide frame if injected */
+/* Free-plan Netlify edge HUD ("Powered by Netlify"): hide frame if injected */
 #nl-badge-frame,
 iframe#nl-badge-frame,
 iframe[src*="netlify"][id^="nl-"] {
@@ -149,34 +149,28 @@ select {
   grid-area: brand;
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
   min-height: var(--touch);
   min-width: 0;
+  color: var(--cream);
+  transition: color 0.2s ease;
 }
 
-.brand-mark__box {
-  flex: 0 0 auto;
-  width: 2.15rem;
-  height: 2.15rem;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display), sans-serif;
-  font-size: 0.9rem;
-  letter-spacing: 0.04em;
-  color: var(--ink);
-  background: linear-gradient(145deg, var(--amber), var(--amber-deep));
-  border-radius: 0.35rem;
-  box-shadow: 0 0 0 1px rgba(255, 220, 160, 0.25);
+.brand-mark:hover,
+.brand-mark:focus-visible {
+  color: var(--amber);
+  outline: none;
 }
 
 .brand-mark__name {
   font-family: var(--font-display), sans-serif;
-  font-size: 1.15rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1;
 }
 
 .site-nav {
@@ -1637,7 +1631,7 @@ a.btn-secondary {
   }
 
   .brand-mark__name {
-    font-size: 1.3rem;
+    font-size: 1.4rem;
   }
 
   .site-nav {
@@ -2078,7 +2072,7 @@ a.btn-secondary {
 .search-rail__actions a,
 .search-rail__actions button,
 .search-rail__card {
-  /* keep taps; do not set touch-action:none — parent list owns pan-x */
+  /* keep taps; do not set touch-action:none; parent list owns pan-x */
   -webkit-touch-callout: none;
 }
 
@@ -2276,6 +2270,48 @@ a.btn-secondary {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.25rem;
+}
+
+.comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+}
+
+.comment-edit {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.35rem;
+}
+
+.comment-edit textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 4.5rem;
+}
+
+.movie-screen__rate-hint {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.text-link-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--amber);
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  touch-action: manipulation;
+}
+
+.text-link-btn:hover {
+  color: var(--cream);
 }
 
 .rate-form__hint {

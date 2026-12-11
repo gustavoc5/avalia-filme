@@ -1,6 +1,6 @@
 export function formatRating(value: string | number): string {
   const n = typeof value === "number" ? value : Number(value);
-  if (Number.isNaN(n)) return "—";
+  if (Number.isNaN(n)) return "-";
   return n % 1 === 0 ? n.toFixed(0) : n.toFixed(1);
 }
 

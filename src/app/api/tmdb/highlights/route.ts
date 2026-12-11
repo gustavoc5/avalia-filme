@@ -1,8 +1,6 @@
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { getNowPlaying, getPopular } from "@/lib/tmdb";
 
-export const dynamic = "force-dynamic";
-
 export async function GET(request: Request) {
   const limited = await rateLimit(
     clientKey(request, "tmdb-highlights"),

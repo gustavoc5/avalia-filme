@@ -28,6 +28,10 @@ type Props = {
   initialWatchedPrecision?: WatchedPrecision | null;
   initialRewatchWorth?: RewatchWorth | null;
   initialEmotionTags?: string[];
+  /** Scroll target after a successful save (defaults to #notas). */
+  successScrollId?: string;
+  /** Called after a successful save (e.g. collapse the form). */
+  onSaved?: () => void;
 };
 
 export function RateForm({
@@ -43,11 +47,13 @@ export function RateForm({
   initialWatchedPrecision = null,
   initialRewatchWorth = null,
   initialEmotionTags = [],
+  successScrollId = "notas",
+  onSaved,
 }: Props) {
   const router = useRouter();
   const { profile } = useProfile();
   const editing = ratingId != null && ratingId > 0;
-  const [rating, setRating] = useState(initialRating || 3);
+  const [rating, setRating] = useState(initialRating);
   const [summary, setSummary] = useState(initialSummary);
   const [watchedAt, setWatchedAt] = useState(initialWatchedAt ?? "");
   const [watchedPrecision, setWatchedPrecision] = useState<WatchedPrecision | null>(
@@ -81,6 +87,10 @@ export function RateForm({
     e.preventDefault();
     if (!profile) {
       setError("Escolha quem você é antes de salvar.");
+      return;
+    }
+    if (!(rating >= 0.5)) {
+      setError("Escolha uma nota.");
       return;
     }
     setError("");
@@ -141,7 +151,20 @@ export function RateForm({
         });
       }
       setMessage(editing ? "Nota atualizada." : "Nota salva.");
+      if (typeof window !== "undefined") {
+        const { pathname, search } = window.location;
+        if (window.location.hash === "#avaliar") {
+          window.history.replaceState(null, "", `${pathname}${search}`);
+        }
+      }
+      onSaved?.();
       router.refresh();
+      window.requestAnimationFrame(() => {
+        const target =
+          document.getElementById(successScrollId) ??
+          document.querySelector(".compare-block");
+        target?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
     });
   }
 
@@ -158,7 +181,9 @@ export function RateForm({
       ) : null}
       <StarRating value={rating} onChange={setRating} />
       <p className="rate-form__value" aria-live="polite">
-        {rating % 1 === 0 ? rating.toFixed(0) : rating.toFixed(1)} de 5
+        {rating >= 0.5
+          ? `${rating % 1 === 0 ? rating.toFixed(0) : rating.toFixed(1)} de 5`
+          : "Escolha uma nota"}
       </p>
 
       <WatchedAtField
@@ -221,7 +246,11 @@ export function RateForm({
         enterKeyHint="done"
         autoComplete="off"
       />
-      <button type="submit" className="btn-primary" disabled={pending || !profile}>
+      <button
+        type="submit"
+        className="btn-primary"
+        disabled={pending || !profile || rating < 0.5}
+      >
         {pending
           ? editing
             ? "Atualizando…"

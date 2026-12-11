@@ -94,16 +94,22 @@ export function normalizeWatchedPrecision(
   return isWatchedPrecision(raw) ? raw : null;
 }
 
+/**
+ * Postgres DATE arrives as JS Date at UTC midnight of that calendar day.
+ * Use UTC components so BR (UTC−3) does not shift the day backward.
+ */
 export function serializeWatchedAt(
   value: string | Date | null | undefined,
 ): string | null {
   if (value == null || value === "") return null;
-  if (typeof value === "string") return value.slice(0, 10);
+  if (typeof value === "string") {
+    const match = value.match(/^(\d{4}-\d{2}-\d{2})/);
+    return match?.[1] ?? null;
+  }
   if (Number.isNaN(value.getTime())) return null;
-  // Prefer local calendar date — watched_at is a DATE, not a timestamptz.
-  const y = value.getFullYear();
-  const m = String(value.getMonth() + 1).padStart(2, "0");
-  const d = String(value.getDate()).padStart(2, "0");
+  const y = value.getUTCFullYear();
+  const m = String(value.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(value.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 }
 
@@ -162,7 +168,7 @@ export function parseWatchedParts(
   };
 }
 
-/** Compact date for feed/detail — respects day / month / year precision. */
+/** Compact date for feed/detail; respects day / month / year precision. */
 export function formatWatchedAt(
   value: string | Date | null | undefined,
   precision?: WatchedPrecision | string | null,

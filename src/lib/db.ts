@@ -1,10 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
-import {
-  ensureRatingExtrasSchema,
-  ensureRatingLikesSchema,
-} from "@/lib/schema-ensure";
+import { ensureRuntimeSchema } from "@/lib/schema-ensure";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 const cache = globalThis as unknown as {
@@ -32,8 +29,7 @@ async function getPool(): Promise<pg.Pool> {
   cache.dbPoolReady ??= (async () => {
     cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
     // Heal schema if Netlify migrate soft-skipped / lock-contended.
-    await ensureRatingExtrasSchema(cache.dbPool);
-    await ensureRatingLikesSchema(cache.dbPool);
+    await ensureRuntimeSchema(cache.dbPool);
     return cache.dbPool;
   })().catch((error: unknown) => {
     cache.dbPoolReady = undefined;

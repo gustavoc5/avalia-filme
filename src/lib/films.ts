@@ -15,7 +15,7 @@ export const FILM_PERSON_FILTERS: {
 export const FILM_SORT_OPTIONS: { id: FilmSort; label: string }[] = [
   { id: "recent", label: "Mais recentes" },
   { id: "rating", label: "Nota média" },
-  { id: "az", label: "A–Z" },
+  { id: "az", label: "A-Z" },
 ];
 
 export function filterFilms(

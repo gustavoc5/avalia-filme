@@ -2,7 +2,7 @@
 
 Diário de filmes do grupo (estilo Letterboxd, MVP): buscar no TMDB, notar, resumir e comentar.
 
-No celular: tela **Você é quem?** → Amanda / Ana Clara / Gustavo. Sem conta, sem PIN — o nome fica no `localStorage` do aparelho (confiança do trio; quem tem o link pode escolher qualquer nome).
+No celular: tela **Você é quem?** → Amanda / Ana Clara / Gustavo. Sem conta, sem PIN: o nome fica no `localStorage` do aparelho (confiança do trio; quem tem o link pode escolher qualquer nome).
 
 ## Deploy na Netlify (recomendado)
 
@@ -43,5 +43,5 @@ env -u DATABASE_URL npm run dev
 
 ## Scripts
 
-- `npm run dev` — servidor local
-- `npm run build` — build + migrate (migrate só com `DATABASE_URL`)
+- `npm run dev`: servidor local
+- `npm run build`: build + migrate (migrate só com `DATABASE_URL`)

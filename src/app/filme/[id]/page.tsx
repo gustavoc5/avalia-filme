@@ -11,8 +11,6 @@ import {
 } from "@/lib/emotions";
 import type { CommentRow, RatingRow, WishlistRow } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
-
 type Props = {
   params: Promise<{ id: string }>;
 };
@@ -71,7 +69,7 @@ export default async function FilmePage({ params }: Props) {
           <div className="movie-hero__copy">
             <h1>{movie.title}</h1>
             <p>
-              {year || "Ano —"}
+              {year || "Sem ano"}
               {movie.runtime ? ` · ${movie.runtime} min` : ""}
               {movie.genres.length
                 ? ` · ${movie.genres.map((g) => g.name).join(", ")}`
