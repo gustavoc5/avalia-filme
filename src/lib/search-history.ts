@@ -36,8 +36,8 @@ export function readSearchHistory(): SearchHistoryItem[] {
 export function pushSearchHistory(
   movie: Pick<
     TmdbMovieSummary,
-    "id" | "title" | "poster_path" | "release_date" | "vote_average"
-  >,
+    "id" | "title" | "poster_path" | "release_date"
+  > & { vote_average?: number },
 ): SearchHistoryItem[] {
   if (typeof window === "undefined") return [];
   const next: SearchHistoryItem = {

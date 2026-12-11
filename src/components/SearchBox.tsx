@@ -23,8 +23,8 @@ type HighlightState = {
 function rememberMovie(
   movie: Pick<
     TmdbMovieSummary,
-    "id" | "title" | "poster_path" | "release_date" | "vote_average"
-  >,
+    "id" | "title" | "poster_path" | "release_date"
+  > & { vote_average?: number },
   setHistory: (items: SearchHistoryItem[]) => void,
 ) {
   setHistory(pushSearchHistory(movie));
@@ -294,8 +294,8 @@ export function SearchBox() {
   function remember(
     movie: Pick<
       TmdbMovieSummary,
-      "id" | "title" | "poster_path" | "release_date" | "vote_average"
-    >,
+      "id" | "title" | "poster_path" | "release_date"
+    > & { vote_average?: number },
   ) {
     rememberMovie(movie, setHistory);
   }
