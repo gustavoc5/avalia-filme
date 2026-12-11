@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useProfile } from "@/components/ProfileProvider";
+import { metricsHref } from "@/lib/metrics-shared";
 
 export function SiteHeader() {
   const { profile, clearProfile } = useProfile();
@@ -17,20 +18,15 @@ export function SiteHeader() {
         <Link href="/quero-assistir">Quero assistir</Link>
         <Link href="/filmes">Filmes</Link>
         <Link href="/metricas">Métricas</Link>
-        {profile ? (
-          <Link href={`/perfil/${profile.id}`}>Meu perfil</Link>
-        ) : (
-          <Link href="/perfil/amanda">Perfis</Link>
-        )}
       </nav>
       {profile ? (
         <div className="viewer-chip">
           <span className="viewer-chip__label">você</span>
           <div className="viewer-chip__row">
             <Link
-              href={`/perfil/${profile.id}`}
+              href={metricsHref({ quem: profile.id })}
               className="viewer-chip__name viewer-chip__name-link"
-              title={`Filmes do ${profile.name}`}
+              title={`Métricas de ${profile.name}`}
             >
               {profile.name}
             </Link>

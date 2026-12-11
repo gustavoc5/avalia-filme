@@ -1971,6 +1971,10 @@ a.btn-secondary {
   font-size: 0.9rem;
 }
 
+.metrics .period-tabs + .period-tabs {
+  margin-top: 0.65rem;
+}
+
 .metrics-block {
   margin: 0 0 2rem;
 }

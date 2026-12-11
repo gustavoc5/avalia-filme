@@ -149,7 +149,10 @@ export function MovieActions({
                 className={`compare-card${row ? "" : " compare-card--empty"}`}
               >
                 <header className="compare-card__head">
-                  <Link href={`/perfil/${p.id}`} className="compare-card__who">
+                  <Link
+                    href={`/metricas?quem=${p.id}`}
+                    className="compare-card__who"
+                  >
                     {p.name}
                     {profile && p.id === profile.id ? " · você" : ""}
                   </Link>
@@ -241,7 +244,7 @@ export function MovieActions({
                 <div className="comment-list__top">
                   <strong>
                     {getProfile(row.user_sub) ? (
-                      <Link href={`/perfil/${row.user_sub}`}>
+                      <Link href={`/metricas?quem=${row.user_sub}`}>
                         {row.user_name}
                       </Link>
                     ) : (

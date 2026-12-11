@@ -1,6 +1,25 @@
 import { sql } from "@/lib/db";
+import {
+  isEveryone,
+  type MetricsPeriod,
+  type MetricsPeople,
+} from "@/lib/metrics-shared";
 
-export type MetricsPeriod = "semana" | "mes" | "tudo";
+export type {
+  MetricsPeriod,
+  MetricsPerson,
+  MetricsPeople,
+} from "@/lib/metrics-shared";
+export {
+  isEveryone,
+  metricsHref,
+  parsePeriod,
+  parsePerson,
+  parsePeople,
+  peopleScopeLabel,
+  periodLabel,
+  togglePersonInFilter,
+} from "@/lib/metrics-shared";
 
 export type TopMovieRow = {
   tmdb_id: number;
@@ -22,15 +41,21 @@ const PERIOD_SQL: Record<MetricsPeriod, string> = {
   tudo: "true",
 };
 
-export function parsePeriod(raw: string | undefined | null): MetricsPeriod {
-  if (raw === "semana" || raw === "mes" || raw === "tudo") return raw;
-  return "tudo";
-}
-
-export function periodLabel(period: MetricsPeriod): string {
-  if (period === "semana") return "últimos 7 dias";
-  if (period === "mes") return "últimos 30 dias";
-  return "todo o tempo";
+function buildWhere(
+  period: MetricsPeriod,
+  people: MetricsPeople,
+  alias = "",
+): { clause: string; params: unknown[] } {
+  const col = (name: string) => (alias ? `${alias}.${name}` : name);
+  const parts = [
+    PERIOD_SQL[period].replaceAll("created_at", col("created_at")),
+  ];
+  const params: unknown[] = [];
+  if (!isEveryone(people) && people.length > 0) {
+    params.push(people);
+    parts.push(`${col("user_sub")} = any($${params.length}::text[])`);
+  }
+  return { clause: parts.join(" and "), params };
 }
 
 /** Trio pequeno: 1 nota já entra no ranking. */
@@ -38,15 +63,17 @@ export const TOP_MOVIE_MIN_RATINGS = 1;
 
 export async function periodAverage(
   period: MetricsPeriod,
+  people: MetricsPeople = [],
 ): Promise<{ avg: number | null; count: number }> {
-  const where = PERIOD_SQL[period];
+  const { clause, params } = buildWhere(period, people);
   const rows = await sql<{
     avg: string | number | null;
     count: string | number;
   }>(
     `select avg(rating) as avg, count(*)::int as count
      from ratings
-     where ${where}`,
+     where ${clause}`,
+    params,
   );
   const row = rows[0];
   if (!row || Number(row.count) === 0) return { avg: null, count: 0 };
@@ -55,9 +82,12 @@ export async function periodAverage(
 
 export async function topMovies(
   period: MetricsPeriod,
+  people: MetricsPeople = [],
   limit = 15,
 ): Promise<TopMovieRow[]> {
-  const where = PERIOD_SQL[period];
+  const { clause, params } = buildWhere(period, people);
+  const minParam = params.length + 1;
+  const limitParam = params.length + 2;
   return sql<TopMovieRow>(
     `select
        tmdb_id,
@@ -67,34 +97,36 @@ export async function topMovies(
        count(*)::int as rating_count,
        avg(rating) as avg_rating
      from ratings
-     where ${where}
+     where ${clause}
      group by tmdb_id
-     having count(*) >= $1
+     having count(*) >= $${minParam}
      order by avg(rating) desc, count(*) desc, max(title) asc
-     limit $2`,
-    [TOP_MOVIE_MIN_RATINGS, limit],
+     limit $${limitParam}`,
+    [...params, TOP_MOVIE_MIN_RATINGS, limit],
   );
 }
 
 export async function topGenres(
   period: MetricsPeriod,
+  people: MetricsPeople = [],
   limit = 12,
 ): Promise<GenreStatRow[]> {
-  const where = PERIOD_SQL[period].replaceAll("created_at", "r.created_at");
+  const { clause, params } = buildWhere(period, people, "r");
+  const limitParam = params.length + 1;
   return sql<GenreStatRow>(
     `select
        trim(g->>'name') as genre_name,
        count(*)::int as hits
      from ratings r
      cross join lateral jsonb_array_elements(coalesce(r.genres, '[]'::jsonb)) as g
-     where ${where}
+     where ${clause}
        and jsonb_typeof(coalesce(r.genres, '[]'::jsonb)) = 'array'
        and jsonb_array_length(coalesce(r.genres, '[]'::jsonb)) > 0
        and coalesce(nullif(trim(g->>'name'), ''), '') <> ''
      group by 1
      order by count(*) desc, 1 asc
-     limit $1`,
-    [limit],
+     limit $${limitParam}`,
+    [...params, limit],
   );
 }
 

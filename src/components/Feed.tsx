@@ -237,7 +237,9 @@ export function Feed({
                     </div>
 
                     <span className="feed-item__meta">
-                      <Link href={`/perfil/${item.user_sub}`}>{who}</Link>
+                      <Link href={`/metricas?quem=${item.user_sub}`}>
+                        {who}
+                      </Link>
                       <span aria-hidden> · </span>
                       <span className="feed-item__stars">
                         {starsLabel(item.rating)}
