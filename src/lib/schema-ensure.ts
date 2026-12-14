@@ -116,6 +116,21 @@ where emotion_tags && array[
 ]::text[];
 `;
 
+export const PUSH_SUBSCRIPTIONS_DDL = `
+create table if not exists push_subscriptions (
+  id bigserial primary key,
+  profile_id text not null,
+  endpoint text not null,
+  keys jsonb not null,
+  user_agent text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (endpoint)
+);
+create index if not exists push_subscriptions_profile_id_idx
+  on push_subscriptions (profile_id);
+`;
+
 const cache = globalThis as unknown as {
   ratingExtrasReady?: Promise<void>;
   ratingPrecisionReady?: Promise<void>;
@@ -123,6 +138,7 @@ const cache = globalThis as unknown as {
   wishlistReady?: Promise<void>;
   watchedWithReady?: Promise<void>;
   emotionEmojiReady?: Promise<void>;
+  pushSubscriptionsReady?: Promise<void>;
 };
 
 type Queryable = {
@@ -184,6 +200,14 @@ export async function ensureEmotionEmojiSchema(db: Queryable): Promise<void> {
   });
 }
 
+export async function ensurePushSubscriptionsSchema(
+  db: Queryable,
+): Promise<void> {
+  await once("pushSubscriptionsReady", async () => {
+    await db.query(PUSH_SUBSCRIPTIONS_DDL);
+  });
+}
+
 /** Run all idempotent heals for a Neon/pg pool. */
 export async function ensureRuntimeSchema(db: Queryable): Promise<void> {
   await ensureRatingExtrasSchema(db);
@@ -192,4 +216,5 @@ export async function ensureRuntimeSchema(db: Queryable): Promise<void> {
   await ensureWishlistSchema(db);
   await ensureWatchedWithSchema(db);
   await ensureEmotionEmojiSchema(db);
+  await ensurePushSubscriptionsSchema(db);
 }

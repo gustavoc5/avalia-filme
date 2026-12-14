@@ -26,6 +26,7 @@
 # misc
 .DS_Store
 *.pem
+/public/icons/icon-source.jpg
 
 # debug
 npm-debug.log*

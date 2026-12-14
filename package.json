@@ -15,7 +15,8 @@
     "next": "15.5.29",
     "pg": "^8.23.1",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
@@ -25,8 +26,10 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^3.2.4"

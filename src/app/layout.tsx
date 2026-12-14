@@ -27,6 +27,15 @@ const body = localFont({
 export const metadata: Metadata = {
   title: "Movie Box",
   description: "Notas e comentários de filmes para o grupo cgg web.",
+  applicationName: "Movie Box",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
 };
 
 export const viewport = {

@@ -11,6 +11,7 @@ import {
 import { profileFromBody } from "@/lib/honor-profile";
 import { normalizeGenres } from "@/lib/metrics";
 import { normalizeWatchedWith } from "@/lib/profiles";
+import { notifyRatingActivity } from "@/lib/push";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { RatingRow } from "@/lib/types";
 
@@ -228,8 +229,20 @@ export async function POST(request: Request) {
       ],
     );
 
+    const saved = rows[0];
+    if (saved) {
+      void notifyRatingActivity({
+        authorId: profile.id,
+        authorName: profile.name,
+        tmdbId,
+        title,
+        watchedWith,
+        mode: "create",
+      }).catch((err) => console.error("push after rating POST:", err));
+    }
+
     return Response.json(
-      { rating: rows[0] },
+      { rating: saved },
       { headers: { "cache-control": "private, no-store" } },
     );
   } catch (error) {
@@ -397,8 +410,18 @@ async function updateOwnRating(request: Request) {
       );
     }
 
+    const saved = rows[0];
+    void notifyRatingActivity({
+      authorId: profile.id,
+      authorName: profile.name,
+      tmdbId: Number(saved.tmdb_id),
+      title: String(saved.title),
+      watchedWith,
+      mode: "update",
+    }).catch((err) => console.error("push after rating PATCH:", err));
+
     return Response.json(
-      { rating: rows[0] },
+      { rating: saved },
       { headers: { "cache-control": "private, no-store" } },
     );
   } catch (error) {

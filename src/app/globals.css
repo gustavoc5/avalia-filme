@@ -146,6 +146,47 @@ select {
   width: 100%;
 }
 
+.pwa-banner {
+  margin: 0.75rem var(--page-x) 0;
+  padding: 0.9rem 1rem;
+  border-radius: 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
+  background: color-mix(in srgb, var(--amber) 10%, #14110e);
+}
+
+.pwa-banner + .pwa-banner {
+  margin-top: 0.55rem;
+}
+
+.pwa-banner__copy {
+  margin: 0 0 0.65rem;
+  color: var(--cream);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.pwa-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+}
+
+.pwa-banner__btn {
+  min-height: 2.5rem;
+  padding-inline: 1rem;
+}
+
+.pwa-banner__status {
+  margin: 0.55rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.pwa-banner__status.is-ok {
+  color: color-mix(in srgb, var(--amber) 70%, var(--cream));
+}
+
 .brand-mark {
   grid-area: brand;
   display: inline-flex;
