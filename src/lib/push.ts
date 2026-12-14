@@ -30,8 +30,12 @@ function vapidConfig(): {
 } | null {
   const publicKey = process.env.VAPID_PUBLIC_KEY?.trim() ?? "";
   const privateKey = process.env.VAPID_PRIVATE_KEY?.trim() ?? "";
-  const subject =
+  let subject =
     process.env.VAPID_SUBJECT?.trim() || "mailto:movie-box@localhost";
+  // Netlify users often paste a bare email; web-push requires a URL.
+  if (subject && !/^[a-z][a-z0-9+.-]*:/i.test(subject)) {
+    subject = `mailto:${subject}`;
+  }
   if (!publicKey || !privateKey) return null;
   return { publicKey, privateKey, subject };
 }
