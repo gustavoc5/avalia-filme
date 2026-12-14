@@ -1,4 +1,7 @@
-import webpush from "web-push";
+import {
+  sendNotification as webPushSend,
+  setVapidDetails,
+} from "web-push";
 import { sql } from "@/lib/db";
 import { PROFILES, type ProfileId } from "@/lib/profiles";
 
@@ -71,7 +74,7 @@ export async function sendPushToProfiles(
     return { attempted: 0, sent: 0, failed: 0 };
   }
 
-  webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
+  setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
 
   const rows = await sql<PushSubscriptionRow>(
     `select * from push_subscriptions
@@ -103,7 +106,7 @@ export async function sendPushToProfiles(
         return;
       }
       try {
-        await webpush.sendNotification(
+        await webPushSend(
           {
             endpoint: row.endpoint,
             keys,
