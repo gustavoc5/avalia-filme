@@ -230,15 +230,20 @@ export async function POST(request: Request) {
     );
 
     const saved = rows[0];
+    // Await push on Netlify: fire-and-forget is killed when the response ends.
     if (saved) {
-      void notifyRatingActivity({
-        authorId: profile.id,
-        authorName: profile.name,
-        tmdbId,
-        title,
-        watchedWith,
-        mode: "create",
-      }).catch((err) => console.error("push after rating POST:", err));
+      try {
+        await notifyRatingActivity({
+          authorId: profile.id,
+          authorName: profile.name,
+          tmdbId,
+          title,
+          watchedWith,
+          mode: "create",
+        });
+      } catch (err) {
+        console.error("push after rating POST:", err);
+      }
     }
 
     return Response.json(
@@ -411,14 +416,18 @@ async function updateOwnRating(request: Request) {
     }
 
     const saved = rows[0];
-    void notifyRatingActivity({
-      authorId: profile.id,
-      authorName: profile.name,
-      tmdbId: Number(saved.tmdb_id),
-      title: String(saved.title),
-      watchedWith,
-      mode: "update",
-    }).catch((err) => console.error("push after rating PATCH:", err));
+    try {
+      await notifyRatingActivity({
+        authorId: profile.id,
+        authorName: profile.name,
+        tmdbId: Number(saved.tmdb_id),
+        title: String(saved.title),
+        watchedWith,
+        mode: "update",
+      });
+    } catch (err) {
+      console.error("push after rating PATCH:", err);
+    }
 
     return Response.json(
       { rating: saved },

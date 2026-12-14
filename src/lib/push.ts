@@ -40,12 +40,16 @@ export function getVapidPublicKey(): string | null {
 function parseKeys(
   raw: PushSubscriptionRow["keys"],
 ): { p256dh: string; auth: string } | null {
-  const obj =
-    typeof raw === "string"
-      ? (JSON.parse(raw) as { p256dh?: string; auth?: string })
-      : raw;
-  if (!obj?.p256dh || !obj?.auth) return null;
-  return { p256dh: obj.p256dh, auth: obj.auth };
+  try {
+    const obj =
+      typeof raw === "string"
+        ? (JSON.parse(raw) as { p256dh?: string; auth?: string })
+        : raw;
+    if (!obj?.p256dh || !obj?.auth) return null;
+    return { p256dh: String(obj.p256dh), auth: String(obj.auth) };
+  } catch {
+    return null;
+  }
 }
 
 async function deleteByEndpoint(endpoint: string): Promise<void> {
@@ -55,14 +59,16 @@ async function deleteByEndpoint(endpoint: string): Promise<void> {
 export async function sendPushToProfiles(
   profileIds: string[],
   payload: PushPayload,
-): Promise<void> {
+): Promise<{ attempted: number; sent: number; failed: number }> {
   const unique = [...new Set(profileIds.filter(Boolean))];
-  if (unique.length === 0) return;
+  if (unique.length === 0) {
+    return { attempted: 0, sent: 0, failed: 0 };
+  }
 
   const vapid = vapidConfig();
   if (!vapid) {
     console.warn("push: VAPID keys missing; skip send");
-    return;
+    return { attempted: 0, sent: 0, failed: 0 };
   }
 
   webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
@@ -73,6 +79,10 @@ export async function sendPushToProfiles(
     [unique],
   );
 
+  console.info(
+    `push: targets=${unique.join(",")} subscriptions=${rows.length} tag=${payload.tag ?? ""}`,
+  );
+
   const body = JSON.stringify({
     title: payload.title,
     body: payload.body,
@@ -81,11 +91,15 @@ export async function sendPushToProfiles(
     renotify: payload.renotify ?? false,
   });
 
+  let sent = 0;
+  let failed = 0;
+
   await Promise.all(
     rows.map(async (row) => {
       const keys = parseKeys(row.keys);
       if (!keys) {
         await deleteByEndpoint(row.endpoint);
+        failed += 1;
         return;
       }
       try {
@@ -97,19 +111,27 @@ export async function sendPushToProfiles(
           body,
           { TTL: 60 * 60 * 12 },
         );
+        sent += 1;
       } catch (error: unknown) {
         const status =
           error && typeof error === "object" && "statusCode" in error
             ? Number((error as { statusCode?: number }).statusCode)
             : 0;
+        const message =
+          error instanceof Error ? error.message : String(error);
+        console.error(
+          `push send failed status=${status} profile=${row.profile_id}:`,
+          message,
+        );
         if (status === 404 || status === 410) {
           await deleteByEndpoint(row.endpoint);
-          return;
         }
-        console.error("push send failed:", error);
+        failed += 1;
       }
     }),
   );
+
+  return { attempted: rows.length, sent, failed };
 }
 
 export async function notifyRatingActivity(opts: {
@@ -171,7 +193,6 @@ export async function notifyRatingActivity(opts: {
   const targets = [...byProfile.values()];
   if (targets.length === 0) return;
 
-  // Group identical payloads only by sending per profile (payloads differ).
   await Promise.all(
     targets.map((t) => sendPushToProfiles([t.profileId], t.payload)),
   );

@@ -2,17 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useProfile } from "@/components/ProfileProvider";
+import { syncPushSubscription } from "@/lib/push-client";
 
 const DISMISS_KEY = "movie-box-push-dismissed";
-
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = atob(base64);
-  const out = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i += 1) out[i] = raw.charCodeAt(i);
-  return out;
-}
 
 function pushSupported(): boolean {
   if (typeof window === "undefined") return false;
@@ -32,6 +24,7 @@ export function PushOptIn() {
   const { profile, ready } = useProfile();
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [message, setMessage] = useState("");
   const [enabled, setEnabled] = useState(false);
 
@@ -44,7 +37,7 @@ export function PushOptIn() {
       setVisible(false);
       return;
     }
-    // Prefer Android Chrome; still allow Chromium desktop for testing.
+
     const android = isAndroidChrome();
     const dismissed =
       typeof window !== "undefined" &&
@@ -53,6 +46,17 @@ export function PushOptIn() {
     let cancelled = false;
     (async () => {
       try {
+        // Re-sync local subscription → servidor (corrige activate que não salvou).
+        if (Notification.permission === "granted") {
+          const synced = await syncPushSubscription(profile.id);
+          if (cancelled) return;
+          if (synced.ok) {
+            setEnabled(true);
+            setVisible(false);
+            return;
+          }
+        }
+
         const reg = await navigator.serviceWorker.ready;
         const existing = await reg.pushManager.getSubscription();
         if (cancelled) return;
@@ -65,7 +69,9 @@ export function PushOptIn() {
           setVisible(false);
           return;
         }
-        setVisible(!dismissed && (android || process.env.NODE_ENV !== "production"));
+        setVisible(
+          !dismissed && (android || process.env.NODE_ENV !== "production"),
+        );
       } catch {
         if (!cancelled) setVisible(false);
       }
@@ -81,41 +87,15 @@ export function PushOptIn() {
     setBusy(true);
     setMessage("");
     try {
-      const vapidRes = await fetch("/api/push/vapid");
-      if (!vapidRes.ok) {
-        setMessage("Notificações ainda não estão configuradas no servidor.");
-        return;
-      }
-      const { publicKey } = (await vapidRes.json()) as { publicKey?: string };
-      if (!publicKey) {
-        setMessage("Chave VAPID ausente.");
-        return;
-      }
-
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
         setMessage("Permissão negada pelo navegador.");
         return;
       }
 
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
-      });
-      const json = sub.toJSON();
-      const res = await fetch("/api/push/subscribe", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          profile_id: profile.id,
-          endpoint: json.endpoint,
-          keys: json.keys,
-        }),
-      });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setMessage(data.error || "Não foi possível ativar.");
+      const synced = await syncPushSubscription(profile.id);
+      if (!synced.ok) {
+        setMessage(synced.error || "Não foi possível ativar.");
         return;
       }
       setEnabled(true);
@@ -140,10 +120,45 @@ export function PushOptIn() {
     setVisible(false);
   }
 
-  if (!visible && !message) return null;
+  async function sendTest() {
+    if (!profile || testing) return;
+    setTesting(true);
+    setMessage("");
+    try {
+      await syncPushSubscription(profile.id);
+      const res = await fetch("/api/push/test", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ profile_id: profile.id }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        sent?: number;
+      };
+      if (!res.ok) {
+        setMessage(data.error || "Teste falhou.");
+        return;
+      }
+      setMessage(
+        data.sent && data.sent > 0
+          ? "Teste enviado. Olha a barra de notificações."
+          : "Servidor respondeu, mas não enviou (sem subscription?).",
+      );
+    } catch {
+      setMessage("Falha no teste de notificação.");
+    } finally {
+      setTesting(false);
+    }
+  }
+
+  if (!visible && !message && !enabled) return null;
 
   return (
-    <div className="pwa-banner pwa-banner--push" role="region" aria-label="Notificações">
+    <div
+      className="pwa-banner pwa-banner--push"
+      role="region"
+      aria-label="Notificações"
+    >
       {visible ? (
         <>
           <p className="pwa-banner__copy">
@@ -165,8 +180,22 @@ export function PushOptIn() {
           </div>
         </>
       ) : null}
+      {enabled && !visible ? (
+        <div className="pwa-banner__actions">
+          <button
+            type="button"
+            className="btn-secondary pwa-banner__btn"
+            onClick={sendTest}
+            disabled={testing}
+          >
+            {testing ? "Enviando…" : "Testar notificação"}
+          </button>
+        </div>
+      ) : null}
       {message ? (
-        <p className={`pwa-banner__status${enabled ? " is-ok" : ""}`}>{message}</p>
+        <p className={`pwa-banner__status${enabled ? " is-ok" : ""}`}>
+          {message}
+        </p>
       ) : null}
     </div>
   );
