@@ -125,18 +125,31 @@ export function PushOptIn() {
     setTesting(true);
     setMessage("");
     try {
-      await syncPushSubscription(profile.id);
+      const synced = await syncPushSubscription(profile.id);
+      if (!synced.ok) {
+        setMessage(
+          synced.error ||
+            "Não deu pra salvar a subscription. Ative as notificações de novo.",
+        );
+        return;
+      }
       const res = await fetch("/api/push/test", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ profile_id: profile.id }),
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        sent?: number;
-      };
+      const raw = await res.text();
+      let data: { error?: string; sent?: number } = {};
+      try {
+        data = JSON.parse(raw) as { error?: string; sent?: number };
+      } catch {
+        data = {};
+      }
       if (!res.ok) {
-        setMessage(data.error || "Teste falhou.");
+        setMessage(
+          data.error ||
+            `Teste falhou (HTTP ${res.status}). ${raw.slice(0, 120)}`,
+        );
         return;
       }
       setMessage(
@@ -144,8 +157,9 @@ export function PushOptIn() {
           ? "Teste enviado. Olha a barra de notificações."
           : "Servidor respondeu, mas não enviou (sem subscription?).",
       );
-    } catch {
-      setMessage("Falha no teste de notificação.");
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      setMessage(`Falha no teste: ${msg}`);
     } finally {
       setTesting(false);
     }

@@ -31,27 +31,47 @@ export async function POST(request: Request) {
     return Response.json({ error: "escolha quem você é" }, { status: 401 });
   }
 
-  const result = await sendPushToProfiles([profile.id], {
-    title: "Movie Box",
-    body: `Teste ok, ${profile.name}. Se viu isso, o push está funcionando.`,
-    url: "/",
-    tag: `test-${profile.id}`,
-    renotify: true,
-  });
+  try {
+    const result = await sendPushToProfiles([profile.id], {
+      title: "Movie Box",
+      body: `Teste ok, ${profile.name}. Se viu isso, o push está funcionando.`,
+      url: "/",
+      tag: `test-${profile.id}`,
+      renotify: true,
+    });
 
-  if (result.attempted === 0) {
+    if (result.attempted === 0) {
+      return Response.json(
+        {
+          error:
+            "Nenhuma subscription salva pra este perfil. Toque em Ativar notificações de novo.",
+          ...result,
+        },
+        { status: 404 },
+      );
+    }
+
+    if (result.sent === 0) {
+      return Response.json(
+        {
+          error:
+            "Subscription encontrada, mas o envio falhou (endpoint expirado?). Ative de novo.",
+          ...result,
+        },
+        { status: 502 },
+      );
+    }
+
     return Response.json(
-      {
-        error:
-          "nenhuma subscription salva para este perfil; ative as notificações de novo no app",
-        ...result,
-      },
-      { status: 404 },
+      { ok: true, ...result },
+      { headers: { "cache-control": "private, no-store" } },
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("push test failed:", message);
+    return Response.json(
+      { error: `falha no servidor: ${message.slice(0, 180)}` },
+      { status: 500 },
     );
   }
-
-  return Response.json(
-    { ok: result.sent > 0, ...result },
-    { headers: { "cache-control": "private, no-store" } },
-  );
 }

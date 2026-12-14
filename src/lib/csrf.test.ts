@@ -23,10 +23,26 @@ describe("isTrustedMutationOrigin", () => {
     ).toBe(true);
   });
 
-  it("rejeita none, cross-site e same-site", () => {
-    expect(isTrustedMutationOrigin(req({ "sec-fetch-site": "none" }))).toBe(
-      false,
-    );
+  it("aceita Origin do mesmo host mesmo com same-site ou none (PWA Android)", () => {
+    expect(
+      isTrustedMutationOrigin(
+        req({
+          "sec-fetch-site": "none",
+          origin: "https://movie-box.netlify.app",
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      isTrustedMutationOrigin(
+        req({
+          "sec-fetch-site": "same-site",
+          origin: "https://movie-box.netlify.app",
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("rejeita cross-site e Origin de outro host", () => {
     expect(
       isTrustedMutationOrigin(
         req({

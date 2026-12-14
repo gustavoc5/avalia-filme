@@ -1,14 +1,17 @@
 {
+  "id": "/",
   "name": "Movie Box",
   "short_name": "Movie Box",
   "description": "Notas e comentários de filmes para o grupo.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
   "background_color": "#0c0b0a",
   "theme_color": "#0c0b0a",
   "lang": "pt-BR",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/icons/icon-192.png",

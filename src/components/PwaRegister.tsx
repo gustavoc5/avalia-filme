@@ -8,9 +8,15 @@ export function PwaRegister() {
     if (typeof window === "undefined") return;
     if (!("serviceWorker" in navigator)) return;
     const register = () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // ignore; push/install still degrade gracefully
-      });
+      navigator.serviceWorker
+        .register("/sw.js", { scope: "/" })
+        .then((reg) => {
+          // Force update check so push handler stays current after deploys.
+          void reg.update();
+        })
+        .catch(() => {
+          // ignore; push/install still degrade gracefully
+        });
     };
     if (document.readyState === "complete") register();
     else window.addEventListener("load", register, { once: true });

@@ -24,24 +24,31 @@ function hostFromUrl(value: string): string | null {
   }
 }
 
-/** True when the mutation is same-origin (or Origin/Referer matches this host). */
+function originHostMatches(request: Request): boolean {
+  const hosts = requestHosts(request);
+  const origin = request.headers.get("origin");
+  if (origin == null || origin === "" || origin === "null") return false;
+  const host = hostFromUrl(origin);
+  return host != null && hosts.has(host);
+}
+
+/**
+ * True when the mutation is same-origin / same host.
+ * Origin host match wins even if Sec-Fetch-Site is same-site or none
+ * (common on Android Chrome PWA / Custom Tab).
+ */
 export function isTrustedMutationOrigin(request: Request): boolean {
   const site = (request.headers.get("sec-fetch-site") ?? "").toLowerCase();
   if (site === "same-origin") return true;
-  // none = user-initiated navigation; not a same-origin fetch of JSON.
-  if (site === "cross-site" || site === "same-site" || site === "none") {
-    return false;
-  }
 
-  const hosts = requestHosts(request);
-  const origin = request.headers.get("origin");
-  if (origin != null && origin !== "" && origin !== "null") {
-    const host = hostFromUrl(origin);
-    return host != null && hosts.has(host);
-  }
+  // Prefer Origin: valid for installed PWA fetches that send same-site/none.
+  if (originHostMatches(request)) return true;
+
+  if (site === "cross-site") return false;
 
   const referer = request.headers.get("referer");
   if (referer) {
+    const hosts = requestHosts(request);
     const host = hostFromUrl(referer);
     return host != null && hosts.has(host);
   }
