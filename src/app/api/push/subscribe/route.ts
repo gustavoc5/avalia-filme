@@ -72,6 +72,13 @@ export async function POST(request: Request) {
       [profile.id, sub.endpoint, JSON.stringify(sub.keys), userAgent],
     );
 
+    const previous = String(body.previous_endpoint ?? "").trim();
+    if (previous && previous !== sub.endpoint) {
+      await sql(`delete from push_subscriptions where endpoint = $1`, [
+        previous,
+      ]);
+    }
+
     return Response.json(
       { ok: true },
       { headers: { "cache-control": "private, no-store" } },

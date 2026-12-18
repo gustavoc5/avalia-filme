@@ -24,7 +24,6 @@ export function PushOptIn() {
   const { profile, ready } = useProfile();
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [testing, setTesting] = useState(false);
   const [message, setMessage] = useState("");
   const [enabled, setEnabled] = useState(false);
 
@@ -46,7 +45,6 @@ export function PushOptIn() {
     let cancelled = false;
     (async () => {
       try {
-        // Re-sync local subscription → servidor (corrige activate que não salvou).
         if (Notification.permission === "granted") {
           const synced = await syncPushSubscription(profile.id);
           if (cancelled) return;
@@ -57,14 +55,6 @@ export function PushOptIn() {
           }
         }
 
-        const reg = await navigator.serviceWorker.ready;
-        const existing = await reg.pushManager.getSubscription();
-        if (cancelled) return;
-        if (existing) {
-          setEnabled(true);
-          setVisible(false);
-          return;
-        }
         if (Notification.permission === "denied") {
           setVisible(false);
           return;
@@ -93,7 +83,7 @@ export function PushOptIn() {
         return;
       }
 
-      const synced = await syncPushSubscription(profile.id);
+      const synced = await syncPushSubscription(profile.id, { forceNew: true });
       if (!synced.ok) {
         setMessage(synced.error || "Não foi possível ativar.");
         return;
@@ -120,52 +110,7 @@ export function PushOptIn() {
     setVisible(false);
   }
 
-  async function sendTest() {
-    if (!profile || testing) return;
-    setTesting(true);
-    setMessage("");
-    try {
-      const synced = await syncPushSubscription(profile.id);
-      if (!synced.ok) {
-        setMessage(
-          synced.error ||
-            "Não deu pra salvar a subscription. Ative as notificações de novo.",
-        );
-        return;
-      }
-      const res = await fetch("/api/push/test", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ profile_id: profile.id }),
-      });
-      const raw = await res.text();
-      let data: { error?: string; sent?: number } = {};
-      try {
-        data = JSON.parse(raw) as { error?: string; sent?: number };
-      } catch {
-        data = {};
-      }
-      if (!res.ok) {
-        setMessage(
-          data.error ||
-            `Teste falhou (HTTP ${res.status}). ${raw.slice(0, 120)}`,
-        );
-        return;
-      }
-      setMessage(
-        data.sent && data.sent > 0
-          ? "Teste enviado. Olha a barra de notificações."
-          : "Servidor respondeu, mas não enviou (sem subscription?).",
-      );
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      setMessage(`Falha no teste: ${msg}`);
-    } finally {
-      setTesting(false);
-    }
-  }
-
-  if (!visible && !message && !enabled) return null;
+  if (!visible && !message) return null;
 
   return (
     <div
@@ -193,18 +138,6 @@ export function PushOptIn() {
             </button>
           </div>
         </>
-      ) : null}
-      {enabled && !visible ? (
-        <div className="pwa-banner__actions">
-          <button
-            type="button"
-            className="btn-secondary pwa-banner__btn"
-            onClick={sendTest}
-            disabled={testing}
-          >
-            {testing ? "Enviando…" : "Testar notificação"}
-          </button>
-        </div>
       ) : null}
       {message ? (
         <p className={`pwa-banner__status${enabled ? " is-ok" : ""}`}>
